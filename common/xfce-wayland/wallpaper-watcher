@@ -11,10 +11,11 @@
 # scale (the Legion's screen at 2x, zoomed in, next to a 4K TV at scale 2) and ignored new wallpapers for it until
 # restarted; --reload did not help (2026-10-16).
 # It also puts Xfce's panels on the EXTERNAL screen when there is one, and back on the internal one when it goes
-# (2026-10-16): xfce4-panel 4.20 on Wayland matches outputs by connector name (e.g. "DP-1" via Libxfce4windowing);
-# "monitor-<index>-Unknown" was rejected by xfce4-panel and hid the panels. The internal screen is the one whose
-# physical size is the eDP/LVDS panel's (its EDID, within 4 mm): the panels go to the first other screen connector,
-# or to Automatic (removed output-name) when it is alone.
+# (2026-10-16): xfce4-panel 4.20 on Wayland matches outputs by connector name (e.g. "DP-1");
+# "monitor-<index>-Unknown" was rejected by xfce4-panel and hid the panels. Connectors are read from
+# /sys/class/drm/card*-* (status=connected, enabled=enabled, skipping internal eDP/LVDS/DSI and Writeback):
+# Libxfce4windowing's xfw.Screen.get_default() hung at 100% CPU in userspace on monitor-removed/monitor-added
+# hotplug (2026-12-04). When the internal screen is alone, output-name is removed (Automatic).
 # Without an internal panel (a desktop machine) the panels are left alone. PANELS_ON_EXTERNAL=0 turns it off.
 # After every change of screens it also starts xfce4-panel if it is not running (it closed once when the TV was
 # unplugged, and nothing started it again).
@@ -32,11 +33,6 @@ import glob, os, subprocess, time
 import gi
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GLib
-try:
-    gi.require_version("Libxfce4windowing", "0.0")
-    from gi.repository import Libxfce4windowing as xfw
-except (ValueError, ImportError):
-    xfw = None
 MANGO = bool(os.environ.get("MANGO_INSTANCE_SIGNATURE"))
 if MANGO:
     gi.require_version("Xfconf", "0")
@@ -86,32 +82,24 @@ def reload():
         note(f"xfdesktop --reload (rc={r.returncode})")
     return False
 
-def internal_mm():
-    """Physical size (mm) of the built-in panel, from its EDID; None if the machine has none."""
-    for e in glob.glob("/sys/class/drm/card*-eDP-*/edid") + glob.glob("/sys/class/drm/card*-LVDS-*/edid"):
-        try:
-            b = open(e, "rb").read()
-        except OSError:
-            continue
-        if len(b) >= 72:
-            dt = b[54:72]
-            return dt[12] | ((dt[14] & 0xf0) << 4), dt[13] | ((dt[14] & 0x0f) << 8)
-    return None
+def _read(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
 
 def panels_output():
-    """The output-name the panels should have: the first external screen connector, or None (Automatic)."""
-    mm = internal_mm()
-    if mm is None:
+    """The output-name the panels should have: the first active external DRM connector, or None (Automatic)."""
+    if not (glob.glob("/sys/class/drm/card*-eDP-*") + glob.glob("/sys/class/drm/card*-LVDS-*")
+            + glob.glob("/sys/class/drm/card*-DSI-*")):
         return False                                   # no built-in panel: do not touch the panels
-    if xfw:
-        screen = xfw.Screen.get_default()
-        for m in screen.get_monitors():
-            gdk_m = m.get_gdk_monitor()
-            if gdk_m and abs(gdk_m.get_width_mm() - mm[0]) <= 4 and abs(gdk_m.get_height_mm() - mm[1]) <= 4:
-                continue                               # the internal screen
-            conn = m.get_connector()
-            if conn:
-                return conn                            # connector name (e.g. DP-1, HDMI-A-1)
+    for path in sorted(glob.glob("/sys/class/drm/card*-*")):
+        name = os.path.basename(path).split("-", 1)[1]
+        if name.startswith(("eDP-", "LVDS-", "DSI-", "Writeback-")):
+            continue
+        if _read(os.path.join(path, "status")) == "connected" and _read(os.path.join(path, "enabled")) == "enabled":
+            return name                                # connector name (e.g. DP-1, HDMI-A-1)
     return None
 
 def place_panels():

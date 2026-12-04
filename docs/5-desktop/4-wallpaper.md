@@ -14,9 +14,11 @@ the monitor in or out.
 **It also restarts `xfdesktop` when the number of screens or a scale changes** (2026-10-16): next to a 4K TV at
 scale 2, `xfdesktop` 4.20.2 drew the Legion's 1× screen at scale 2 (the wallpaper zoomed in) and ignored new wallpapers
 for it until restarted; `--reload` did not help. **And it puts the panels on the external screen:** xfce4-panel 4.20
-on Wayland matches outputs by connector name (e.g. `DP-1` via `Libxfce4windowing`). The
-watcher picks the first screen that is not the built-in one (its physical size is the eDP panel's, from its EDID) and
-sets its connector name (`DP-1`) on every panel, or removes `output-name` (Automatic) when the Legion's screen is alone.
+on Wayland matches outputs by connector name (e.g. `DP-1`). The
+watcher reads active external connectors from `/sys/class/drm/card*-*` (`status=connected`, `enabled=enabled`, skipping
+built-in `eDP`/`LVDS`/`DSI` and `Writeback`; `Libxfce4windowing`'s `xfw.Screen.get_default()` hung at 100% CPU on
+monitor hotplug, 2026-12-04) and sets the first external connector (`DP-1`) on every panel, or removes `output-name`
+(Automatic) when the Legion's screen is alone.
 `PANELS_ON_EXTERNAL=0` turns that part off.
 
 **In "Xfce (mango)" ([mango](5-mango.md)), two more** (2026-10-23, the Legion with its monitor; the watcher knows
