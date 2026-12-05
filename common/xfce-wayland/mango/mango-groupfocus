@@ -1,0 +1,76 @@
+#!/bin/sh
+# Omarchy-style window group controls for mangowc (0.19.7+).
+# Usage: mango-groupfocus next|prev|toggle|1|2|3|4|5
+set -eu
+
+id_of() {
+    _s=${1#*\"id\":}
+    printf '%s\n' "${_s%%,*}"
+}
+
+in_group() {
+    case "$1" in
+        *'"is_group":true'*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+cur=$(mmsg get focusing-client) || exit 0
+
+case "${1:-}" in
+    toggle)
+        if in_group "$cur"; then
+            mmsg dispatch groupleave >/dev/null
+        else
+            for d in left right up down; do
+                mmsg dispatch "groupjoin,$d" >/dev/null
+                now=$(mmsg get focusing-client) || exit 0
+                in_group "$now" && exit 0
+            done
+        fi
+        exit 0
+        ;;
+    next) dir=next; rev=prev ;;
+    prev) dir=prev; rev=next ;;
+    1|2|3|4|5)
+        in_group "$cur" || exit 0
+        target=$1
+        # Go to the first tab of the group.
+        prev_id=$(id_of "$cur")
+        i=0
+        while [ "$i" -lt 64 ]; do
+            mmsg dispatch groupfocus,prev >/dev/null
+            now=$(id_of "$(mmsg get focusing-client)")
+            [ "$now" = "$prev_id" ] && break
+            prev_id=$now
+            i=$((i + 1))
+        done
+        # Step forward to tab N (1-based).
+        step=1
+        while [ "$step" -lt "$target" ]; do
+            mmsg dispatch groupfocus,next >/dev/null
+            step=$((step + 1))
+        done
+        exit 0
+        ;;
+    *) exit 2 ;;
+esac
+
+in_group "$cur" || exit 0
+
+before=$(id_of "$cur")
+mmsg dispatch "groupfocus,$dir" >/dev/null
+after=$(id_of "$(mmsg get focusing-client)")
+
+[ "$after" != "$before" ] && exit 0
+
+# Hit the end of the group: wrap to the opposite end.
+prev_id=$after
+i=0
+while [ "$i" -lt 64 ]; do
+    mmsg dispatch "groupfocus,$rev" >/dev/null
+    now=$(id_of "$(mmsg get focusing-client)")
+    [ "$now" = "$prev_id" ] && break
+    prev_id=$now
+    i=$((i + 1))
+done

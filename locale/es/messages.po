@@ -4678,3 +4678,27 @@ msgstr "Aceptar"
 #: legion/wifi-no-powersave.sh
 msgid "Added %s to the 'network' group for NetworkManager polkit permissions"
 msgstr "Añadido %s al grupo 'network' para permisos de polkit en NetworkManager"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Group with neighbour / leave group"
+msgstr "Agrupar con vecina / salir del grupo"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Leave the window group"
+msgstr "Salir del grupo de ventanas"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Join window into group on that side"
+msgstr "Unir ventana al grupo en esa dirección"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Next window in group"
+msgstr "Siguiente ventana del grupo"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Previous window in group"
+msgstr "Ventana anterior del grupo"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Go to that tab in the group"
+msgstr "Ir a esa pestaña del grupo"

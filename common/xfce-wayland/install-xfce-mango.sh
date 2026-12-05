@@ -11,6 +11,7 @@
 #     Volantes cursor, ~/.Xresources in Xwayland and wallpaper-watcher (from install-xfce-wayland.sh);
 #   - ~/.local/bin/mango-scratchpad: Super+S brings the scratchpad window you choose (a list when there are several);
 #   - ~/.local/bin/mango-keys: Super+K shows the table of shortcuts, read from the configuration (as Omarchy's);
+#   - ~/.local/bin/mango-groupfocus: Omarchy-style window groups (Super+G toggle, cyclic next/prev, Super+Alt+1..5);
 #   - /usr/local/bin/startxfce4-mango and /usr/share/wayland-sessions/xfce-mango.desktop: the session;
 #   - launcher "mango Desktop" (finder, Super+Space; Spanish name in Name[es]).
 # Needs install-xfce-wayland.sh (brightness, wallpaper-watcher) and install-passwordless-switch.sh with desktop-mango.
@@ -35,7 +36,7 @@ if is_remove "${1:-}"; then
         t "!! the current mode is Xfce (mango): first switch to another one (sudo /usr/local/bin/switch-mode-root desktop-labwc)"
         exit 1
     fi
-    rm -f "$BIN" "$SES" "$LN" "$H/.local/bin/mango-scratchpad" "$H/.local/bin/mango-keys"
+    rm -f "$BIN" "$SES" "$LN" "$H/.local/bin/mango-scratchpad" "$H/.local/bin/mango-keys" "$H/.local/bin/mango-groupfocus"
     rm -rf "${CFG:?}"
     t "== removed the session, the launcher and %s (mangowc stays installed: sudo xbps-remove mangowc)" "$CFG"
     exit 0
@@ -60,6 +61,7 @@ t "== 2. mango's configuration for Xfce (%s)" "$CFG"
 sudo -u "$U" mkdir -p "$CFG" "$H/.local/bin"
 sudo -u "$U" install -m 755 "$D/mango/mango-scratchpad" "$H/.local/bin/mango-scratchpad"
 sudo -u "$U" install -m 755 "$D/mango/mango-keys" "$H/.local/bin/mango-keys"
+sudo -u "$U" install -m 755 "$D/mango/mango-groupfocus" "$H/.local/bin/mango-groupfocus"
 # Their Spanish: the user's copy of the catalogs (install_i18n_user, but for the target user: this runs as root).
 _copy_i18n "$H/.local/share/void-legion" "$H/.local/share/void-legion/lib"
 chown -R "$U:" "$H/.local/share/void-legion"

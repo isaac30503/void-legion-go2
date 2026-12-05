@@ -113,6 +113,12 @@ keys with `latam` (IdeaPad) and with `us` + `intl` (Legion).
 | Super+Alt+F · Alt+F10 | Maximize (the whole area, without covering the panel) |
 | Super+O | Pin the window to every workspace (again to unpin) |
 | Super+M · Super+Shift+M | Minimize / bring back the last minimized one |
+| Super+G | Group with a neighbour (`left` → `right` → `up` → `down`), or leave the group |
+| Super+Alt+G | Leave the window group |
+| Super+Alt+←/→/↑/↓ | Join the window into a group on that side |
+| Super+Alt+Tab · Super+Alt+Shift+Tab | Next / previous window in the group (wraps) |
+| Super+Ctrl+←/→/↑/↓ | Navigate windows in the group (wraps) |
+| Super+Alt+1…5 | Go to tab 1…5 of the group |
 
 ### Size
 
@@ -164,6 +170,7 @@ The window comes floating and centered; Super+T puts it back in the tiling.
 |---|---|
 | Super+left drag | Move the window (a tiled one floats) |
 | Super+right drag | Resize |
+| Super+Alt+wheel up / down | Previous / next window in the group |
 | Trackpad | Tap = click; tap and drag = drag; off while typing |
 
 ### Programs (the same as labwc's)
@@ -216,8 +223,12 @@ again: the installer replaces `~/.config/xfce4/mango/config.conf`.
 
 ### Compared with Omarchy
 
-Not there: the groups (Super+G, tabs) and Super+0 (workspace 10: mango has nine,
-`tag_num=10` is refused). Ctrl+Alt+Delete is Xfce's log out (Omarchy: close all windows), as in labwc; Super+O pins
+Not there: Super+0 (workspace 10: mango has nine, `tag_num=10` is refused) and Hyprland's single-window "empty" group
+(mango's groups, added in 0.19.7, need at least two windows to join). **Window groups (`~/.local/bin/mango-groupfocus`)**
+wrap mango 0.19.7's native `groupjoin`, `groupleave` and `groupfocus` so `Super+Alt+Tab` / `Super+Ctrl+←/→/↑/↓` /
+`Super+Alt+wheel` wrap at both ends, `Super+G` toggles grouping with a neighbour, and `Super+Alt+1…5` jumps to a tab;
+the tab bar uses the inverted *Super Game Bro* palette (`#214130` ↔ `#b8d432`, 2 px `#2e5b38` border, matching inactive
+windows). Ctrl+Alt+Delete is Xfce's log out (Omarchy: close all windows), as in labwc; Super+O pins
 the window to every workspace (Omarchy also floats it). **Do not bind mango's overview (`toggleoverview`)**: tried on
 Super+0 on 2026-10-23, it crashed mango 0.17.5 in the session (segmentation fault in `~/.xsession-errors`), and every
 program with it; nested it had worked.
