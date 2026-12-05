@@ -1,0 +1,6 @@
+#!/bin/sh
+# Minimal substitute of xdg-terminal-exec (Void does not package it). GLib tries it
+# before its fixed list of terminals. Without arguments it opens an interactive
+# xfce4-terminal (keeping the menubar); with arguments it runs the command without menubar.
+[ $# -eq 0 ] && exec xfce4-terminal
+exec xfce4-terminal --hide-menubar -x "$@"

@@ -98,8 +98,9 @@ def main():
     elif len(hs) == 1:
         bring(hs[0]["id"])
     else:
-        subprocess.Popen(["xterm", "-T", PICK_TITLE, "-geometry", "70x12",
-                          "-e", os.path.realpath(__file__), "--pick"], start_new_session=True,
+        subprocess.Popen(["xfce4-terminal", "--disable-server", "--hide-menubar", "--hide-scrollbar",
+                          "--dynamic-title-mode=none", "--title=" + PICK_TITLE, "--geometry=70x12",
+                          "-x", os.path.realpath(__file__), "--pick"], start_new_session=True,
                          pass_fds=(lock.fileno(),))
 
 

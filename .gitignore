@@ -14,7 +14,7 @@ __pycache__/
 # Release binaries: published as assets of the GitHub Release, not in git. install/fetch-assets.sh
 # downloads each one to the path where the scripts look for it (list: install/assets.tsv).
 /common/fonts/
-/common/xterm/jetbrains-blocks/*.ttf
+/common/terminal/jetbrains-blocks/*.ttf
 /common/xfce/orchis-themes.tar.gz
 /common/xfce/volantes-cursors.tar.gz
 /common/steam/gamescope-patch/*.xbps

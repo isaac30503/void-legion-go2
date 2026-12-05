@@ -51,16 +51,17 @@ rules, not the file `~/.local/share/Steam/package/beta`. Without `-gamepadui`, t
    ("Enable VRR"); Steam saves it ([why](4-steamos-parity.md#fps-limit-and-vrr)).
 4. **Microsd library:** add `/mnt/microsd` ([storage](../2-base-system/3-storage.md)).
 
-## xterm as a game
+## Terminal as a game
 
 ```bash
-install -m 755 "$B/common/steam/xterm-steam" ~/.local/bin/
+install -m 755 "$B/common/steam/terminal-steam" ~/.local/bin/
 ```
 
-In Steam, add xterm as a "juego que no es de Steam" ("non-Steam game") and in *Propiedades → Acceso directo → Destino*
-(*Properties → Shortcut → Target*) put `/home/<user>/.local/bin/xterm-steam` (Steam needs the absolute path). The
-wrapper removes Steam's `LC_ALL=C` and `LD_PRELOAD`; in Game Mode it loads `.Xresources` and fills the screen. Its
-library art: [library art](6-library-art.md). Inside it, fastfetch says `steamcompmgr (X11)` and
+In Steam, add the terminal as a "juego que no es de Steam" ("non-Steam game"), name it **`Terminal`**, and in
+*Propiedades → Acceso directo → Destino* (*Properties → Shortcut → Target*) put `/home/<user>/.local/bin/terminal-steam`
+(Steam needs the absolute path). The wrapper removes Steam's `LC_ALL=C` and `LD_PRELOAD`; in Game Mode it exports
+`GTK_THEME=Orchis-Teal-Dark-Compact` (dark mode, since `xfsettingsd` is not running in gamescope) and launches
+`xfce4-terminal --disable-server --fullscreen`. Its library art: [library art](6-library-art.md). Inside it, fastfetch says `steamcompmgr (X11)` and
 `XDG_SESSION_TYPE=x11` (Steam forces it through Xwayland): Game Mode is not X11 (`pgrep Xorg` gives nothing).
 
 **Controller layout: the one Steam gives Firefox** (Valve's "Web Browser" template, saved by Steam as Firefox's own
@@ -68,11 +69,11 @@ layout): pointer with the right trackpad or stick, triggers = clicks, **left sti
 forward, X = on-screen keyboard. xterm and Vesktop use **the same layout, copied**: by default xterm got the gamepad
 template, and Steam's layout browser does not offer the Web Browser one for these shortcuts. The repository keeps it
 in `legion/steam/web-browser-layout-controller_steamos_handheld.vdf`. With **Steam closed** (it rewrites the files on
-exit), for each shortcut (its name in lowercase: `xterm`, `vesktop`, `void-update`):
+exit), for each shortcut (its name in lowercase: `terminal`, `vesktop`, `void-update`):
 
 ```bash
 C="$HOME/.local/share/Steam/steamapps/common/Steam Controller Configs/@STEAM_ACCOUNT_ID@/config"
-for app in xterm vesktop void-update; do
+for app in terminal vesktop void-update; do
     mkdir -p "$C/$app"
     sed "s#__SHORTCUT__#$app#g" "$B/legion/steam/web-browser-layout-controller_steamos_handheld.vdf" \
         > "$C/$app/controller_steamos_handheld.vdf"
@@ -83,7 +84,7 @@ and in `$C/configset_controller_steamos_handheld.vdf`, inside `"controller_confi
 writes Firefox's by itself):
 
 ```
-	"xterm"
+	"terminal"
 	{
 		"autosave"		"1"
 	}
@@ -100,16 +101,16 @@ in a full-screen terminal, exactly as on the desktop (Void's news, the list, the
 keyboard, the summary; it waits for Enter before closing).
 
 ```bash
-install -m 755 "$B/common/steam/void-update-steam" ~/.local/bin/      # it uses xterm-steam (above)
+install -m 755 "$B/common/steam/void-update-steam" ~/.local/bin/      # it uses terminal-steam (above)
 ```
 
 In Steam, add a "juego que no es de Steam" with *Destino* (*Target*) `/home/<user>/.local/bin/void-update-steam` and name
-it **`void-update`**; give it the same controller layout as xterm (above: `void-update` in the loop and in
+it **`void-update`**; give it the same controller layout as Terminal (above: `void-update` in the loop and in
 `configset_controller_steamos_handheld.vdf`), so that X opens the keyboard for the password. Besides launching it from the
 library, **Steam's "apply" button** (Settings → System, after "check for updates" found some) opens it:
 `steamos-update` looks for the shortcut whose target is `void-update-steam` in Steam's `shortcuts.vdf` and runs
-`steam://rungameid/<its id>` ([Game Mode](2-game-mode.md)). Its art, in xterm's style with void-update's icon:
-`python3 "$B/common/steam/art-xterm/generate.py" --void-update` (with Steam closed it also sets the quick menu icon;
+`steam://rungameid/<its id>` ([Game Mode](2-game-mode.md)). Its art, in the same style with void-update's icon:
+`python3 "$B/common/steam/art-terminal/generate.py" --void-update` (with Steam closed it also sets the quick menu icon;
 [library art](6-library-art.md)). **Check:** "check for updates" shows `N-updates`; "apply"
 opens the terminal with void-update.
 

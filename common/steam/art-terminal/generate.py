@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Steam library art for the xterm shortcut (non-Steam game).
+"""Steam library art for the Terminal shortcut (non-Steam game).
 
-As in the SteamOS recipe (§13.7), redone for Void (2026-10-04): the real Papirus icon
-(utilities-x-terminal.svg, the one xterm uses in the menu) rasterized with rsvg-convert, on a
-background with radial gradient, halo and scan lines, and the label "XTERM" in JetBrainsMono Nerd
+As in the SteamOS recipe (§13.7), redone for Void (2026-10-04; updated for xfce4-terminal on 2026-12-04):
+the real Papirus icon (org.xfce.terminal.svg -> utilities-terminal.svg) rasterized with rsvg-convert, on a
+background with radial gradient, halo and scan lines, and the label "TERMINAL" in JetBrainsMono Nerd
 Font Mono bold, with the Super Game Bro palette (#0D2A1A #214130 #88A827 #D4F060). The icon, centered.
 It writes in ~/.local/share/Steam/userdata/<user>/config/grid/ the 5 art files + the logo's
 .json, with the UNSIGNED appid (appid & 0xFFFFFFFF), and the quick menu icon in
-~/.local/share/icons/steam-shortcuts/xterm-color-256.png, which goes in the "icon" field of
+~/.local/share/icons/steam-shortcuts/terminal-256.png, which goes in the "icon" field of
 shortcuts.vdf: that field is only written with Steam CLOSED (otherwise, Steam overwrites it on exit).
-Previous (Spanish) name: arte-xterm/generar.py. Its messages follow the system's language.
+Previous names: arte-xterm/generar.py, art-xterm/generate.py. Its messages follow the system's language.
 Also the void-update shortcut (2026-10-22; docs/6-game-mode/1-steam.md, "void-update as a game"): the same style,
 with void-update's own icon (Void's symbol with the "updates available" arrow) and the label "VOID-UPDATE".
-Usage: python3 common/steam/art-xterm/generate.py [--void-update]   (without root; the system's Pillow: python3-Pillow)
+Usage: python3 common/steam/art-terminal/generate.py [--void-update]   (without root; the system's Pillow: python3-Pillow)
 """
 import os, struct, subprocess, sys, tempfile, json, shutil
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))), "lib"))
@@ -27,11 +27,11 @@ BG_DARK, BG, GREEN, LIGHT = "#0D2A1A", "#214130", "#88A827", "#D4F060"
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Each shortcut: the icon, the label, a word of its target (Exe), and the quick menu icon's file name
 PROFILES = {
-    "xterm": ("/usr/share/icons/Papirus/64x64/apps/utilities-x-terminal.svg", "XTERM", "xterm-steam", "xterm-color-256.png"),
+    "terminal": ("/usr/share/icons/Papirus/64x64/apps/org.xfce.terminal.svg", "TERMINAL", "terminal-steam", "terminal-256.png"),
     "void-update": (os.path.join(os.path.dirname(HERE), "..", "void-update", "icons", "void-update-available-light.svg"),
                     "VOID-UPDATE", "void-update-steam", "void-update-256.png"),
 }
-NAME = "void-update" if "--void-update" in sys.argv[1:] else "xterm"
+NAME = "void-update" if "--void-update" in sys.argv[1:] else "terminal"
 SVG, LABEL, EXE_WORD, ICO_NAME = PROFILES[NAME]
 STEAM = os.path.expanduser("~/.local/share/Steam")
 ICONS = os.path.expanduser("~/.local/share/icons/steam-shortcuts")

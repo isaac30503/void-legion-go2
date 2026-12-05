@@ -177,7 +177,7 @@ The window comes floating and centered; Super+T puts it back in the tiling.
 
 | Keys | Opens |
 |---|---|
-| Super+Return · Ctrl+Alt+T | Terminal (xterm) |
+| Super+Return · Ctrl+Alt+T | Terminal (`xfce4-terminal`) |
 | Super+Ctrl+T | btop |
 | Super+Shift+Return · Super+Shift+B | Web browser |
 | Super+Shift+Alt+B | Firefox, private |
@@ -235,9 +235,9 @@ program with it; nested it had worked.
 
 **How the scratchpad works (`~/.local/bin/mango-scratchpad`).** mango's `toggle_scratchpad` shows the minimized
 windows one at a time, in its order: with several, you had to go through them. Super+S runs `mango-scratchpad`
-instead. Its list is `fzf` in a small floating xterm titled `mango-scratchpad` (it keeps the `XTerm` class:
-`~/.Xresources` goes by class, and a `-class` of its own left it without the theme). **Only one list at a time**: its
-xterm holds a lock (`$XDG_RUNTIME_DIR/mango-scratchpad.lock`) until it closes, and Super+S meanwhile focuses it.
+instead. Its list is `fzf` in a small floating `xfce4-terminal` (`--disable-server --hide-menubar`) titled
+`mango-scratchpad`. **Only one list at a time**: its window holds a lock (`$XDG_RUNTIME_DIR/mango-scratchpad.lock`)
+until it closes, and Super+S meanwhile focuses it.
 mango 0.17.5 cannot show one by id (`toggle_scratchpad client,<id>` ignores the id, checked nested), so it goes round
 `toggle_scratchpad` until the chosen one is shown.
 
@@ -245,7 +245,7 @@ mango 0.17.5 cannot show one by id (`toggle_scratchpad client,<id>` ignores the 
 `~/.config/xfce4/mango/config.conf`, so it never drifts from it: each `bind`, `mousebind` and `axisbind` gets its
 description from a table in the script (in Spanish through the catalog; a bind it does not know shows mango's
 action, under "Other"), the keys that do the same go in one row (Super+1…9, Super+←/→/↑/↓), and the two keys right
-of 0 are named by the configured layout (`latam` ' ¿, `us` - =). It is `fzf` in a floating xterm titled `mango-keys`
+of 0 are named by the configured layout (`latam` ' ¿, `us` - =). It is `fzf` in a floating `xfce4-terminal` (`--disable-server --hide-menubar`) titled `mango-keys`
 (110×36, the usual theme, as the scratchpad's list): type to filter, Esc or Enter closes it, and Super+K while it is
 open closes it too (a lock in `$XDG_RUNTIME_DIR/mango-keys.lock`, as the scratchpad's). A new bind in
 `config.conf` gets its description by adding a line to `ACTIONS` in `common/xfce-wayland/mango/mango-keys` (and its

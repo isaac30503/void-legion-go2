@@ -4,6 +4,20 @@ The notable changes of the system and this repository, newest first. The full ac
 attempts, measurements) is in the private repository's archive and, until 2026-10-14, in the tag
 `recipe-single-file` (*History*).
 
+## 2026-12-04
+
+- **Primary terminal migrated to `xfce4-terminal` (`xterm` kept as historical fallback)**
+  ([Look and feel](docs/5-desktop/2-look-and-feel.md#terminal-xfce4-terminal-and-xterm-as-historical-fallback),
+  [Steam](docs/6-game-mode/1-steam.md#terminal-as-a-game), [Library art](docs/6-game-mode/6-library-art.md#terminal)):
+  configured `xfce4-terminal` (`xfce4-terminal.xml`) with the Super Game Bro palette, `JetBrainsMono NFM Blocks 10`,
+  `108x35`, login shell and visible menubar on interactive windows; TUI/command launchers (`btop`, `void-update`,
+  `mango-keys`, `mango-scratchpad`, `xdg-terminal-exec` with arguments) pass `--hide-menubar`, and `mango-keys` /
+  `mango-scratchpad` use `--disable-server` so `flock` and `Super+K` toggle stay isolated. Added `btop.conf`
+  (`color_theme = "TTY"`, `theme_background = False`) so `btop` matches the terminal palette. Renamed `common/xterm/`
+  → `common/terminal/` (keeping `Xresources` and `xterm-papirus.xpm` as historical fallback), `xterm-steam` →
+  `terminal-steam` (with `GTK_THEME=Orchis-Teal-Dark-Compact` for dark mode in `gamescope`) and `art-xterm/` →
+  `art-terminal/` (label `TERMINAL`, Papirus `org.xfce.terminal.svg`).
+
 ## 2026-11-20
 
 - **Mako 5.0.0 and Adaptive `target_fps` ceiling behavior**
@@ -131,7 +145,7 @@ attempts, measurements) is in the private repository's archive and, until 2026-1
 
 - **Controller layouts:** xterm and Vesktop use a copy of the layout Steam gives Firefox (Web Browser template, left
   stick as the mouse wheel), kept in `legion/steam/web-browser-layout-controller_steamos_handheld.vdf`
-  ([Steam](docs/6-game-mode/1-steam.md#xterm-as-a-game)); the desktop layout takes its left stick from it. The
+  ([Steam](docs/6-game-mode/1-steam.md#terminal-as-a-game)); the desktop layout takes its left stick from it. The
   keyboard opens with X, as in Valve's desktop template: the docs said RT+X, which no Valve layout has.
 
 - **Plymouth's default is "B with B":** `install-plymouth.sh` without options installs Void B at power-on and Steam B

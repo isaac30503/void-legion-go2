@@ -9,14 +9,14 @@ redo it.
 | Icons | **Papirus-Dark** with **teal** folders |
 | Font (UI, monospace, titles) | **JetBrainsMono NFM Blocks** Bold 10 (titles Bold 9); `hintfull`, no subpixel, 96 DPI |
 | Cursor | **Volantes** (`volantes_cursors`, dark), size 24 |
-| Terminal | **xterm**, everywhere |
+| Terminal | **xfce4-terminal**, everywhere (`xterm` kept as historical fallback) |
 | Wallpaper | Xfce's `xfce-mouserace.svg` (from xfdesktop, in `/usr/share/backgrounds/xfce/`), zoomed to fill; no desktop icons |
 
 ## Fonts
 
 The whole **JetBrainsMono Nerd Font** family (96 files: `Nerd Font`, `Mono`, `Propo`, each also `NL`; a Release
 asset, unpacked into `common/fonts/`) and **JetBrainsMono NFM Blocks**, a patched copy (in
-`common/xterm/jetbrains-blocks/`, regenerated with its `regenerate.sh`) that seals the rows of `█` in xterm; it is
+`common/terminal/jetbrains-blocks/`, regenerated with its `regenerate.sh`) that seals the rows of `█` in xterm; it is
 also the desktop's and the login screen's font. **No JetBrains variant has `⏺` (U+23FA), `⎿` (U+23BF)** (Claude
 Code's) **or emoji**: fontconfig takes them from `adwaita-fonts` (Adwaita Mono), `twemoji` and `noto-fonts-ttf`;
 without them xterm draws a crossed-out box. Emoji come out in black and white in the terminal (FreeType draws
@@ -77,29 +77,31 @@ The plugin numbers come from the restored panel configuration; if the panel is r
 `xfconf-query -c xfce4-panel -lv | grep '^/plugins/plugin-[0-9]* '`. xfwm4's dock shadow is off
 (`show_dock_shadow` = `false`): it is rectangular and showed outside the rounded corners.
 
-## Terminal: xterm
+## Terminal: xfce4-terminal (and xterm as historical fallback)
 
-- **`~/.Xresources`** (`common/xterm/Xresources`, loaded by `/etc/lightdm/Xsession` on X11 and by labwc's `autostart`
-  in Xwayland; needs `xrdb`): Super Game Bro palette, JetBrainsMono NFM Blocks, `108x35`, login shell (→ fish),
-  **Ctrl+Shift+C / Ctrl+Insert** copy and **Ctrl+Shift+V / Shift+Insert** paste (the clipboard; the mouse selection
-  with the middle click), `backarrowKey: false` (Backspace sends `^?`: otherwise xbps's and sudo's prompts typed
-  `^H`), OSC 52 allowed only to *set* the clipboard. Open windows do not take new resources: open a new one.
-- **Window icon:** Papirus' terminal icon as XPM (`XTerm*iconHint`), because xfwm4 does not take it from the
-  `.desktop`. If the icon theme changes, regenerate it:
+- **`xfce4-terminal`** (since 2026-12-04; Wayland-native, configured in `~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-terminal.xml`):
+  Super Game Bro palette (`#214130` background, `#88A827` foreground, `#D4F060` cursor, and the 16 colors),
+  **JetBrainsMono NFM Blocks 10**, `108x35`, login shell (→ fish), menubar visible on interactive windows.
+  TUI / single-command launchers (`btop`, `void-update`, `mango-keys`, `mango-scratchpad`, and `xdg-terminal-exec` with
+  arguments) pass `--hide-menubar`.
+- **`btop`:** `~/.config/btop/btop.conf` (`common/terminal/btop.conf`) sets `color_theme = "TTY"` and
+  `theme_background = False` so `btop` follows the terminal's 16-color Super Game Bro palette and background.
+- **The default terminal for everything:** `~/.config/xfce4/helpers.rc` (`TerminalEmulator=xfce4-terminal`, for `exo-open`),
+  `~/.local/bin/xdg-terminal-exec` (a substitute for GTK apps' `Terminal=true`; Void does not package the real one)
+  and `TERMINAL=xfce4-terminal` in `~/.xprofile` (which also puts `~/.local/bin` in the session's `PATH`).
+- **Historical fallback (`xterm`):** `xterm`, `xrdb`, `~/.Xresources` (`common/terminal/Xresources`, loaded by
+  `/etc/lightdm/Xsession` on X11 and by `mango`/`labwc` in Xwayland) and `~/.local/share/icons/xterm-papirus.xpm` stay
+  installed and configured so `xterm` keeps its original Super Game Bro theme, `JetBrainsMono NFM Blocks 10`,
+  `108x35`, clipboard shortcuts (`Ctrl+Shift+C`/`V`), `backarrowKey: false`, OSC 52 and Papirus XPM icon if opened as a
+  fallback. If the icon theme changes, regenerate the XPM:
 
   ```bash
   rsvg-convert -w 48 -h 48 -o /tmp/xterm-papirus.png /usr/share/icons/Papirus-Dark/48x48/apps/utilities-x-terminal.svg
   magick /tmp/xterm-papirus.png ~/.local/share/icons/xterm-papirus.xpm && rm /tmp/xterm-papirus.png
   ```
 
-- **The default terminal for everything:** `~/.config/xfce4/helpers.rc` (`TerminalEmulator=xterm`, for `exo-open`),
-  `~/.local/bin/xdg-terminal-exec` (a substitute for GTK apps' `Terminal=true`; Void does not package the real one)
-  and `TERMINAL=xterm` in `~/.xprofile` (which also puts `~/.local/bin` in the session's `PATH`). xfce4-terminal stays
-  installed (the `xfce4` metapackage needs it) but is not used.
 - **Default browser:** Firefox → *Ajustes → General → Hacer predeterminado* (*Settings → General → Make Default*);
   check `xdg-mime query default x-scheme-handler/https`.
-- xterm cannot scroll while dragging a selection past the edge: left click at the start, scroll, **right click** at
-  the end.
 
 ## fastfetch
 

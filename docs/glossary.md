@@ -47,8 +47,8 @@ logs (in the private repository) keep their original names.
 | `fish/void/steam/capturar-avisos.sh` | `common/diag/capture-syslog.sh` |
 | `fish/void/steam/diag-lightdm.sh` | `common/diag/diag-lightdm.sh` |
 | `fish/void/steam/firefox-steam` | `common/steam/firefox-steam` |
-| `fish/void/steam/xterm-steam` | `common/steam/xterm-steam` |
-| `fish/void/steam/arte-xterm/generar.py` | `common/steam/art-xterm/generate.py` |
+| `fish/void/steam/xterm-steam` | `common/steam/terminal-steam` |
+| `fish/void/steam/arte-xterm/generar.py` | `common/steam/art-terminal/generate.py` |
 | `fish/void/steam/arte-vesktop/generar.py` | `common/steam/art-vesktop/generate.py` |
 | `fish/void/steam/steamos-manager/instalar-steamos-manager.sh` | `common/steam/steamos-manager/install-steamos-manager.sh` |
 | `fish/void/steam/steamos-manager/compilar-steamos-manager.sh` | `common/steam/steamos-manager/build-steamos-manager.sh` |
@@ -69,11 +69,11 @@ logs (in the private repository) keep their original names.
 | `fish/void/xfce/ventana-acoplar` | `common/xfce/window-snap` |
 | `fish/void/xfce/ventana-foco` | `common/xfce/window-focus` |
 | `fish/void/xfce/ventanas-nuevas` | `common/xfce/new-windows` |
-| `fish/void/xterm/Xresources` | `common/xterm/Xresources` |
-| `fish/void/xterm/xdg-terminal-exec` | `common/xterm/xdg-terminal-exec` |
-| `fish/void/xterm/xprofile` | `common/xterm/xprofile` |
-| `fish/void/xterm/jetbrains-blocks/patch_blocks.py` | `common/xterm/jetbrains-blocks/patch_blocks.py` |
-| `fish/void/xterm/jetbrains-blocks/regenerar.sh` | `common/xterm/jetbrains-blocks/regenerate.sh` |
+| `fish/void/xterm/Xresources` | `common/terminal/Xresources` |
+| `fish/void/xterm/xdg-terminal-exec` | `common/terminal/xdg-terminal-exec` |
+| `fish/void/xterm/xprofile` | `common/terminal/xprofile` |
+| `fish/void/xterm/jetbrains-blocks/patch_blocks.py` | `common/terminal/jetbrains-blocks/patch_blocks.py` |
+| `fish/void/xterm/jetbrains-blocks/regenerar.sh` | `common/terminal/jetbrains-blocks/regenerate.sh` |
 | `fish/void/grub-tema/construir.py` | `common/grub-theme/build.py` |
 | `fish/void/grub-tema/instalar-tema.sh` | `common/grub-theme/install-theme.sh` |
 | `fish/void/grub-tema/leer_pf2.py` | `common/grub-theme/read_pf2.py` |
@@ -116,7 +116,7 @@ logs (in the private repository) keep their original names.
 | `fish/void/steam/gamescope-parche/` | `common/steam/gamescope-patch/` |
 | `fish/void/xfce-wayland/xfdesktop-fondo/` | `common/xfce-wayland/xfdesktop-wallpaper/` |
 | `fish/void/xfce-wayland/thunar-fondo/` | `common/xfce-wayland/thunar-wallpaper/` |
-| `fish/void/steam/arte-xterm/, arte-vesktop/` | `common/steam/art-xterm/, art-vesktop/` |
+| `fish/void/steam/arte-xterm/, arte-vesktop/` | `common/steam/art-terminal/, art-vesktop/` |
 | `fish/void/legion/steam/steam-segundo-plano.desktop` | `legion/steam/steam-background.desktop` |
 | `fish/void/legion/steam/disposicion-escritorio-controller_steamos_handheld.vdf` | `legion/steam/desktop-layout-controller_steamos_handheld.vdf` |
 | `fish/void/legion/steam/paquetes-instalados.txt` | `legion/steam/installed-packages.txt` |

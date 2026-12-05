@@ -56,7 +56,7 @@ and `rm -r ~/.var/app/dev.vencord.Vesktop/config/vesktop/userAssets`.
 
 **Check:** `desktop-file-validate ~/.local/share/applications/dev.vencord.Vesktop.desktop`; menu, Docklike and tray in blue.
 
-**Controller:** the same layout as Firefox's and xterm's ([Steam](../6-game-mode/1-steam.md#xterm-as-a-game)).
+**Controller:** the same layout as Firefox's and Terminal's ([Steam](../6-game-mode/1-steam.md#terminal-as-a-game)).
 
 **Cursor:** the Flatpak does not get the session's `XCURSOR_THEME`, so Vesktop (Electron on Xwayland) drew the
 default cursor instead of Volantes. The theme is already visible inside (`/run/host/user-share/icons`, Flatpak's

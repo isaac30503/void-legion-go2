@@ -150,23 +150,23 @@ msgstr "memoria (MiB):  %s"
 msgid "end"
 msgstr "fin"
 
-#: common/steam/art-xterm/generate.py
+#: common/steam/art-terminal/generate.py
 msgid "shortcuts.vdf: unknown type %s"
 msgstr "shortcuts.vdf: tipo %s desconocido"
 
-#: common/steam/art-xterm/generate.py
+#: common/steam/art-terminal/generate.py
 msgid "art: %s/%s* (user %s, %s)"
 msgstr "arte: %s/%s* (usuario %s, %s)"
 
-#: common/steam/art-xterm/generate.py
+#: common/steam/art-terminal/generate.py
 msgid "quick menu icon: already set"
 msgstr "ícono del menú rápido: ya puesto"
 
-#: common/steam/art-xterm/generate.py
+#: common/steam/art-terminal/generate.py
 msgid "!! quick menu icon NOT set: Steam is open (close it and repeat)"
 msgstr "!! ícono del menú rápido SIN poner: Steam está abierto (cerrarlo y repetir)"
 
-#: common/steam/art-xterm/generate.py
+#: common/steam/art-terminal/generate.py
 msgid "quick menu icon: %s (copy in shortcuts.vdf.bak)"
 msgstr "ícono del menú rápido: %s (copia en shortcuts.vdf.bak)"
 
@@ -3659,8 +3659,8 @@ msgid "16. microSD (docs/2-base-system/3-storage.md) — with Steam CLOSED"
 msgstr "16. microSD (docs/2-base-system/3-storage.md) — con Steam CERRADO"
 
 #: install/install.sh
-msgid "17. By hand in Steam and on the desktop (docs/reinstall.md, stage 17: Steam settings, xterm and Firefox as games, Decky, art, controller layout, Bluetooth, Vesktop and screen sharing, audio order)"
-msgstr "17. A mano en Steam y en el escritorio (docs/reinstall.md, etapa 17: ajustes de Steam, xterm y Firefox como juegos, Decky, arte, disposición del mando, Bluetooth, Vesktop y compartir pantalla, orden del audio)"
+msgid "17. By hand in Steam and on the desktop (docs/reinstall.md, stage 17: Steam settings, Terminal and Firefox as games, Decky, art, controller layout, Bluetooth, Vesktop and screen sharing, audio order)"
+msgstr "17. A mano en Steam y en el escritorio (docs/reinstall.md, etapa 17: ajustes de Steam, Terminal y Firefox como juegos, Decky, arte, disposición del mando, Bluetooth, Vesktop y compartir pantalla, orden del audio)"
 
 #: install/install.sh
 msgid "Follow stage 17 of docs/reinstall.md, item by item (1–8); each item links to its page. The scripted parts of it (the art one with Steam closed):"
@@ -4387,8 +4387,8 @@ msgid "Task manager"
 msgstr "Administrador de tareas"
 
 #: common/xfce-wayland/mango/mango-keys
-msgid "Terminal (xterm)"
-msgstr "Terminal (xterm)"
+msgid "Terminal (xfce4-terminal)"
+msgstr "Terminal (xfce4-terminal)"
 
 #: common/xfce-wayland/mango/mango-keys
 msgid "This table of shortcuts"

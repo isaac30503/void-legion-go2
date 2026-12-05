@@ -75,7 +75,7 @@
       <property name="&lt;Super&gt;&lt;Primary&gt;w" type="string" value="nm-connection-editor"/>
       <property name="&lt;Super&gt;&lt;Primary&gt;d" type="string" value="xfce4-display-settings"/>
       <property name="&lt;Super&gt;&lt;Primary&gt;p" type="string" value="xfce4-power-manager-settings"/>
-      <property name="&lt;Super&gt;&lt;Primary&gt;t" type="string" value="exo-open --launch TerminalEmulator btop"/>
+      <property name="&lt;Super&gt;&lt;Primary&gt;t" type="string" value="xfce4-terminal --hide-menubar --hide-scrollbar --title=btop -x btop"/>
       <property name="&lt;Super&gt;&lt;Primary&gt;b" type="string" value="blueman-manager"/>
       <property name="&lt;Super&gt;1" type="string" value="xdotool set_desktop 0"/>
       <property name="&lt;Super&gt;2" type="string" value="xdotool set_desktop 1"/>

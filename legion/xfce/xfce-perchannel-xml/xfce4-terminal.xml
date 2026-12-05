@@ -2,5 +2,14 @@
 
 <channel name="xfce4-terminal" version="1.0">
   <property name="font-use-system" type="bool" value="false"/>
-  <property name="font-name" type="string" value="JetBrainsMono Nerd Font Mono 11"/>
+  <property name="font-name" type="string" value="JetBrainsMono NFM Blocks 10"/>
+  <property name="command-login-shell" type="bool" value="true"/>
+  <property name="misc-default-geometry" type="string" value="108x35"/>
+  <property name="misc-menubar-default" type="bool" value="true"/>
+  <property name="color-use-theme" type="bool" value="false"/>
+  <property name="color-background" type="string" value="#214130"/>
+  <property name="color-foreground" type="string" value="#88A827"/>
+  <property name="color-cursor-use-default" type="bool" value="false"/>
+  <property name="color-cursor" type="string" value="#D4F060"/>
+  <property name="color-palette" type="string" value="#0D2A1A;#396840;#4A7828;#648820;#7AAE20;#88A827;#9CB827;#B8D432;#2E5B38;#468050;#5A9030;#78A020;#88A827;#9CB827;#B8D432;#D4F060"/>
 </channel>

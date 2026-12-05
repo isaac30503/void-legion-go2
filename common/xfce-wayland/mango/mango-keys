@@ -70,8 +70,8 @@ ACTIONS = [
     (r"spawn_shell,.*mango-keys", PROGRAMS, _("This table of shortcuts")),
     (r"moveresize,curmove", MOUSE, _("Move the window (a tiled one floats)")),
     (r"moveresize,curresize", MOUSE, _("Resize the window")),
-    (r"spawn,exo-open --launch TerminalEmulator btop", PROGRAMS, _("btop")),
-    (r"spawn,exo-open --launch TerminalEmulator", PROGRAMS, _("Terminal (xterm)")),
+    (r"spawn,.*-x btop$", PROGRAMS, _("btop")),
+    (r"spawn,exo-open --launch TerminalEmulator", PROGRAMS, _("Terminal (xfce4-terminal)")),
     (r"spawn,exo-open --launch WebBrowser", PROGRAMS, _("Web browser")),
     (r"spawn,firefox --private-window", PROGRAMS, _("Firefox, private window")),
     (r"spawn,thunar", PROGRAMS, _("Thunar")),
@@ -219,7 +219,9 @@ def main():
         if c and c.get("pid"):
             os.kill(c["pid"], signal.SIGTERM)
         return
-    subprocess.Popen(["xterm", "-T", TITLE, "-geometry", "110x36", "-e", os.path.realpath(__file__), "--show"],
+    subprocess.Popen(["xfce4-terminal", "--disable-server", "--hide-menubar", "--hide-scrollbar",
+                      "--dynamic-title-mode=none", "--title=" + TITLE, "--geometry=110x36",
+                      "-x", os.path.realpath(__file__), "--show"],
                      start_new_session=True, pass_fds=(lock.fileno(),))
 
 

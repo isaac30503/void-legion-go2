@@ -76,7 +76,7 @@
     <!-- Applications (Omarchy) -->
     <keybind key="W-Return"><action name="Execute" command="exo-open --launch TerminalEmulator"/></keybind>
     <keybind key="C-A-t"><action name="Execute" command="exo-open --launch TerminalEmulator"/></keybind>
-    <keybind key="W-C-t"><action name="Execute" command="exo-open --launch TerminalEmulator btop"/></keybind>
+    <keybind key="W-C-t"><action name="Execute" command="xfce4-terminal --hide-menubar --hide-scrollbar --title=btop -x btop"/></keybind>
     <keybind key="W-S-Return"><action name="Execute" command="exo-open --launch WebBrowser"/></keybind>
     <keybind key="W-S-b"><action name="Execute" command="exo-open --launch WebBrowser"/></keybind>
     <keybind key="W-S-A-b"><action name="Execute" command="firefox --private-window"/></keybind>
