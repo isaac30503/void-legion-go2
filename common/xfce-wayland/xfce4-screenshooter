@@ -51,7 +51,7 @@ done
 show_action_dialog() {
     IMG="$1"
     python3 - "$IMG" "$CUSTOM_TARGET" << 'PYEOF'
-import sys, os, gi, subprocess, urllib.parse, datetime
+import sys, os, shutil, gi, subprocess, urllib.parse, datetime
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GdkPixbuf, Gio
 
@@ -66,6 +66,10 @@ for p in [os.path.expanduser("~/.local/share/void-legion/lib"), "/usr/local/shar
         except ImportError:
             pass
 
+def move_image(src, dst):
+    shutil.move(src, dst)
+    os.chmod(dst, 0o644)
+
 def run():
     tmp_img = sys.argv[1]
     custom_target = sys.argv[2] if len(sys.argv) > 2 else ""
@@ -76,7 +80,7 @@ def run():
             dest = os.path.join(custom_target, f"{_('Screenshot')}_{datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.png")
         else:
             dest = custom_target
-        os.replace(tmp_img, dest)
+        move_image(tmp_img, dest)
         return
 
     # Read config for default dir
@@ -203,7 +207,7 @@ def run():
     final_file = os.path.join(target_folder, f"{_('Screenshot')}_{now_str}.png")
 
     if chosen_action == "save":
-        os.replace(tmp_img, final_file)
+        move_image(tmp_img, final_file)
         if os.path.exists(conf_file):
             try:
                 lines = []
@@ -218,7 +222,7 @@ def run():
             except Exception:
                 pass
     elif chosen_action == "open":
-        os.replace(tmp_img, final_file)
+        move_image(tmp_img, final_file)
         if selected_app:
             files = [Gio.File.new_for_path(final_file)]
             selected_app.launch(files, None)
