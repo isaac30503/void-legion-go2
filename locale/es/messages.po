@@ -2063,8 +2063,8 @@ msgid "--- packages"
 msgstr "--- paquetes"
 
 #: legion/desktop-1-root.sh
-msgid "--- Papirus-Dark with teal folders"
-msgstr "--- Papirus-Dark con carpetas teal"
+msgid "--- Papirus-Dark with green folders"
+msgstr "--- Papirus-Dark con carpetas verdes"
 
 #: legion/desktop-1-root.sh
 msgid "--- Bluetooth"

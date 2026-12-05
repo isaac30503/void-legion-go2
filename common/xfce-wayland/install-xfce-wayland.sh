@@ -12,7 +12,7 @@
 #   - ~/.local/bin/wallpaper-watcher: asks xfdesktop for the wallpaper again when the screens change
 #     (event-driven; without it, when coming from Game Mode the internal screen was left without wallpaper);
 #   - ~/.local/bin/xfce4-screenshooter: transparent wrapper that always sends screenshots to wl-copy;
-#   - ~/.local/share/themes/Orchis-Teal-Dark-Compact/labwc: Orchis for labwc (labwc-theme.sh);
+#   - ~/.local/share/themes/Orchis-Green-Dark-Compact/labwc: Orchis for labwc (labwc-theme.sh);
 #   - launchers "labwc Desktop" and "X11 Desktop" (finder, Super+Space; Spanish names in Name[es]).
 # Needs install-passwordless-switch.sh with desktop = Wayland and desktop-x11 (docs/5-desktop/1-xfce.md).
 # What does NOT work on Wayland (X11 only): window-focus and window-snap (xdotool; here
@@ -40,7 +40,7 @@ OLD="/usr/share/applications/escritorio-wayland.desktop /usr/share/applications/
 if is_remove "${1:-}"; then
     # shellcheck disable=SC2086  # OLD: a list of old paths, without spaces
     rm -f "$LW" "$LX" "$H/.local/bin/brightness" "$H/.local/bin/wallpaper-watcher" "$H/.local/bin/xfce4-screenshooter" $OLD
-    rm -rf "${CFG:?}" "${H:?}/.local/share/themes/Orchis-Teal-Dark-Compact/labwc"
+    rm -rf "${CFG:?}" "${H:?}/.local/share/themes/Orchis-Green-Dark-Compact/labwc" "${H:?}/.local/share/themes/Orchis-Teal-Dark-Compact/labwc"
     t "== removed the launchers, %s and ~/.local/bin/brightness (labwc stays installed:" "$CFG"
     t "   sudo xbps-remove labwc). CAREFUL: without mango, \"desktop\" is still labwc in switch-mode-root;"
     t "   to go back to X11: sudo /usr/local/bin/switch-mode-root desktop-x11"

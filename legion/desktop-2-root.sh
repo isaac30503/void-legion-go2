@@ -11,7 +11,7 @@ H=$TARGET_HOME
 exec > >(tee -a "$H/desktop-2-root.log") 2>&1
 X="$REPO_ROOT/common/xfce"
 t "=== %s start" "$(date)"
-cp -r "$H/.themes/Orchis-Teal-Dark-Compact" /usr/share/themes/
+cp -r "$H/.themes/Orchis-Green-Dark-Compact" /usr/share/themes/
 cp -r "$H/.local/share/icons/volantes_cursors" /usr/share/icons/
 mkdir -p /usr/local/share/fonts/jetbrains-blocks
 cp "$H/.local/share/fonts/jetbrains-blocks/"*.ttf /usr/local/share/fonts/jetbrains-blocks/

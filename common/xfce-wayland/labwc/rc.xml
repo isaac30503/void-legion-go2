@@ -33,12 +33,12 @@
     <raiseOnFocus>no</raiseOnFocus>    <!-- focuses without raising; raise = click (mousebinds of <default/>). xfwm4 raise_on_focus = false (2026-10-06) -->
   </focus>
 
-  <!-- Window borders: Orchis-Teal-Dark-Compact, made for labwc by labwc-theme.sh from the
+  <!-- Window borders: Orchis-Green-Dark-Compact, made for labwc by labwc-theme.sh from the
        xfwm4 one (~/.local/share/themes/…/labwc). Buttons like xfwm4 button_layout "O|SHMC": menu on the
        left; shade, minimize, maximize and close on the right. Font: xfwm4's title one
        (JetBrainsMono NFM Blocks Bold 9); menus and notices, the session's (Bold 10). -->
   <theme>
-    <name>Orchis-Teal-Dark-Compact</name>
+    <name>Orchis-Green-Dark-Compact</name>
     <icon>Papirus-Dark</icon>
     <titlebar>
       <layout>menu:shade,iconify,max,close</layout>
@@ -320,7 +320,7 @@
     <windowRule type="dialog"><action name="UnSnap"/></windowRule>
     <windowRule identifier="xfce4-appfinder"><action name="UnSnap"/></windowRule>
     <!-- Firefox draws its own bar (tabs and buttons, CSD) and labwc did not give it a frame or the
-         teal focus border. Like Steam: ONLY the border (SetDecorations border, forced with
+         green focus border. Like Steam: ONLY the border (SetDecorations border, forced with
          forceSSD), without labwc's bar, and in Firefox the option "Title Bar" UNCHECKED
          (Customize toolbar): with labwc's bar + Firefox's the buttons came out
          repeated. Until 2026-10-03 it was serverDecoration="yes" with "Title Bar"
@@ -330,14 +330,14 @@
     </windowRule>
     <!-- Steam (Xwayland, WM_CLASS "steamwebhelper", "steam") asks not to carry decoration
          (_MOTIF_WM_HINTS 0x2, 0…) and draws its own bar with its buttons: with nothing, its windows
-         had no frame or the teal focus border. ONLY the border (SetDecorations border, forced
+         had no frame or the green focus border. ONLY the border (SetDecorations border, forced
          with forceSSD even if the window asks the opposite), without labwc's bar: with
          serverDecoration="yes" two bars came out with the buttons repeated. 2026-10-03. -->
     <windowRule identifier="steam">
       <action name="SetDecorations" decorations="border" forceSSD="yes"/>
     </windowRule>
     <!-- Xfce's settings (the settings manager and the dialogs it opens) are XfceTitledDialog windows: libxfce4ui
-         4.20 draws their bar itself (CSD, no switch to turn it off), so labwc gave them no frame and no teal focus
+         4.20 draws their bar itself (CSD, no switch to turn it off), so labwc gave them no frame and no green focus
          border. ONLY the border, like Firefox and Steam. The app_id is the binary's name. Only programs whose every
          window is such a dialog: Thunar, the panel, xfce4-terminal and the finder also use it for secondary
          windows, but their main windows carry labwc's bar, which "border" would remove. 2026-10-14. -->

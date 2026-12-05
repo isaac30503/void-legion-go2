@@ -5,8 +5,8 @@ redo it.
 
 | Setting | Value |
 |---|---|
-| GTK and window theme | **Orchis-Teal-Dark-Compact** (in `~/.themes`; for labwc, generated in `~/.local/share/themes/…/labwc`) |
-| Icons | **Papirus-Dark** with **teal** folders |
+| GTK and window theme | **Orchis-Green-Dark-Compact** (`--tweaks black`, in `~/.themes`; for labwc, generated in `~/.local/share/themes/…/labwc`) |
+| Icons | **Papirus-Dark** with **green** folders |
 | Font (UI, monospace, titles) | **JetBrainsMono NFM Blocks** Bold 10 (titles Bold 9); `hintfull`, no subpixel, 96 DPI |
 | Cursor | **Volantes** (`volantes_cursors`, dark), size 24 |
 | Terminal | **xfce4-terminal**, everywhere (`xterm` kept as historical fallback) |
@@ -27,28 +27,28 @@ Check: `fc-list | grep -ci jetbrains` → 100 (104 after the login screen's copy
 
 ## Icons, theme and cursor
 
-- **Papirus teal folders:** `sudo papirus-folders -C teal --theme Papirus-Dark`. It changes links inside
+- **Papirus green folders:** `sudo papirus-folders -C green --theme Papirus-Dark`. It changes links inside
   `/usr/share/icons/Papirus*`, so **an update of `papirus-icon-theme` may bring the default color back**: repeat it.
-  Check: `readlink /usr/share/icons/Papirus-Dark/48x48/places/folder.svg` → `folder-teal.svg`. The application finder
+  Check: `readlink /usr/share/icons/Papirus-Dark/48x48/places/folder.svg` → `folder-green.svg`. The application finder
   stays resident with the old icons until `pkill -x xfce4-appfinder`.
-- **Orchis** is not in Void: restored from `orchis-themes.tar.gz` (the six `Orchis-Teal-Dark*` variants its
-  `install.sh` produced; tag `2026-07-07`). It is not updated by `void-update`. To update:
+- **Orchis** is not in Void: restored from `orchis-themes.tar.gz` (the six `Orchis-Green-Dark*` variants its
+  `install.sh` produced with `--tweaks black`; backgrounds `#000000` / `#0F0F0F`, accent `#66BB6A`). It is not updated by `void-update`. To update:
 
   ```bash
   sudo xbps-install -Sy sassc gtk-engine-murrine
   git clone --depth 1 https://github.com/vinceliuice/Orchis-theme.git /tmp/Orchis-theme
-  cd /tmp/Orchis-theme && ./install.sh -t teal -c dark
+  cd /tmp/Orchis-theme && ./install.sh -t green -c dark --tweaks black
   cd ~ && rm -rf /tmp/Orchis-theme
   ```
 
   and redo the copy (`tar czf orchis-themes.tar.gz -C ~/.themes .`), the login screen's copy and the labwc theme
-  (`bash "$B/common/xfce-wayland/labwc-theme.sh"`). Check: `ls ~/.themes` → the six `Orchis-Teal-Dark*` variants.
+  (`bash "$B/common/xfce-wayland/labwc-theme.sh"`). Check: `ls ~/.themes` → the six `Orchis-Green-Dark*` variants.
 - **Volantes** is not in Void either: the built dark variant linked by its project (xfce-look.org), restored from
   `volantes-cursors.tar.gz` (relative paths, 148 cursors). Building it needs Inkscape and `xcursorgen`
   (`make build && make install PREFIX=$HOME/.local`).
 - **labwc theme** (`labwc-theme.sh`, run by the Wayland installer, without root): built from Orchis' xfwm4 theme
-  (buttons renamed as labwc wants, title bar 34 px `#2C2C2C`/`#333333`, focused border teal `#4DB6AC`; Alt+Tab and
-  popups with the bottom panel's colors, `#212121a6`).
+  (buttons renamed as labwc wants, title bar 34 px `#2C2C2C`/`#333333`, focused border green `#66BB6A`; Alt+Tab and
+  popups with `#000000a6`).
 
 ## Panels
 

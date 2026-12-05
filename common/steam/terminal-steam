@@ -8,14 +8,14 @@
 #     the accents come out broken). Without LC_ALL, everything goes back to LANG (es_MX.UTF-8 here).
 #   - In "Steam (Game Mode)" (gamescope; XDG_SESSION_DESKTOP=gamescope, set by steam-game-mode):
 #     xfsettingsd is not running and install-game-mode.sh rewrites gtk-3.0/settings.ini with only the cursor
-#     theme, so GTK3 would fall back to light Adwaita. GTK_THEME forces Orchis-Teal-Dark-Compact, and
+#     theme, so GTK3 would fall back to light Adwaita. GTK_THEME forces Orchis-Green-Dark-Compact, and
 #     --disable-server --fullscreen gives an independent full-screen window.
 # docs/6-game-mode/1-steam.md. Previous name: xterm-steam.
 unset LD_PRELOAD
 unset LC_ALL
 
 if [ "$XDG_SESSION_DESKTOP" = "gamescope" ]; then
-    export GTK_THEME=Orchis-Teal-Dark-Compact
+    export GTK_THEME=Orchis-Green-Dark-Compact
     exec /usr/bin/xfce4-terminal --disable-server --fullscreen "$@"
 fi
 exec /usr/bin/xfce4-terminal --disable-server "$@"

@@ -17,8 +17,8 @@ xbps-install -Sy fish-shell fzf ntfs-3g curl git ripgrep xdg-utils \
   sassc gtk-engine-murrine xfce4-screensaver xfce4-screenshooter btop blueman \
   adwaita-fonts twemoji noto-fonts-ttf libspa-bluetooth wl-clipboard \
   xrandr     # per-monitor windows (docs/5-desktop/3-windows-and-shortcuts.md); added after the installation of 2026-10-03
-t "--- Papirus-Dark with teal folders"
-papirus-folders -C teal --theme Papirus-Dark
+t "--- Papirus-Dark with green folders"
+papirus-folders -C green --theme Papirus-Dark
 readlink /usr/share/icons/Papirus-Dark/48x48/places/folder.svg
 t "--- Bluetooth"
 ln -sf /etc/sv/bluetoothd /var/service/

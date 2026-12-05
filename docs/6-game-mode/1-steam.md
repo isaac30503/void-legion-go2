@@ -60,7 +60,7 @@ install -m 755 "$B/common/steam/terminal-steam" ~/.local/bin/
 In Steam, add the terminal as a "juego que no es de Steam" ("non-Steam game"), name it **`Terminal`**, and in
 *Propiedades → Acceso directo → Destino* (*Properties → Shortcut → Target*) put `/home/<user>/.local/bin/terminal-steam`
 (Steam needs the absolute path). The wrapper removes Steam's `LC_ALL=C` and `LD_PRELOAD`; in Game Mode it exports
-`GTK_THEME=Orchis-Teal-Dark-Compact` (dark mode, since `xfsettingsd` is not running in gamescope) and launches
+`GTK_THEME=Orchis-Green-Dark-Compact` (dark mode, since `xfsettingsd` is not running in gamescope) and launches
 `xfce4-terminal --disable-server --fullscreen`. Its library art: [library art](6-library-art.md). Inside it, fastfetch says `steamcompmgr (X11)` and
 `XDG_SESSION_TYPE=x11` (Steam forces it through Xwayland): Game Mode is not X11 (`pgrep Xorg` gives nothing).
 
