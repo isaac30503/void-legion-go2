@@ -35,13 +35,14 @@ cp "$V/ssh-setup/ssh-setup.fish" ~/.config/fish/functions/
 cp "$V/ssh-setup/ssh-survey.sh" ~/.config/fish/ && chmod +x ~/.config/fish/ssh-survey.sh
 fish -c 'fish_add_path -U ~/.local/bin'
 bash "$V/void-update/install-void-update.sh" --no-tray   # void-update and its patch test
-# fonts, Orchis, Volantes
+# fonts, Orchis, Oreo Spark Lime, themed Xfce backgrounds
 mkdir -p ~/.local/share/fonts ~/.themes ~/.local/share/icons
 cp "$V/fonts/"*.ttf ~/.local/share/fonts/
 cp -r "$V/xterm/jetbrains-blocks" ~/.local/share/fonts/ && chmod +x ~/.local/share/fonts/jetbrains-blocks/regenerate.sh
 fc-cache -f ~/.local/share/fonts
 tar xzf "$V/xfce/orchis-themes.tar.gz" -C ~/.themes/
-tar xzf "$V/xfce/volantes-cursors.tar.gz" -C ~/.local/share/icons/
+tar xzf "$V/xfce/oreo-spark-lime-cursors.tar.gz" -C ~/.local/share/icons/
+python3 "$V/xfce/recolor-xfce-backgrounds.py"
 # xterm and the default terminal
 X="$V/xterm"; mkdir -p ~/.config/xfce4
 cp "$X/Xresources" ~/.Xresources && cp "$X/xterm-papirus.xpm" ~/.local/share/icons/
@@ -85,7 +86,7 @@ sudo sh "$B/common/xfce-wayland/install-xfce-wayland.sh"     # --remove leaves t
 
 It installs **`labwc`** and **`~/.config/xfce4/labwc/`** (the folder `startxfce4 --wayland` uses, not
 `~/.config/labwc`): `environment` (`XKB_DEFAULT_LAYOUT=us`, `XKB_DEFAULT_VARIANT=intl`, from
-`00-keyboard.conf`; `XCURSOR_THEME=volantes_cursors`, `XCURSOR_SIZE=24`), an empty **`lock`** (without it
+`00-keyboard.conf`; `XCURSOR_THEME=oreo_spark_lime_cursors`, `XCURSOR_SIZE=24`), an empty **`lock`** (without it
 `startxfce4` rewrites the keyboard from `/etc/vconsole.conf`, which Void does not have, and leaves `en`),
 `autostart` (`xrdb -nocpp -merge ~/.Xresources` in Xwayland, and `wallpaper-watcher`) and `rc.xml`; plus
 **`~/.local/bin/brightness +N|-N`** (brightness keys through elogind's `SetBrightness`, without root, never below

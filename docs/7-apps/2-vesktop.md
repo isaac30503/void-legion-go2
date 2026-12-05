@@ -63,9 +63,9 @@ default cursor instead of Volantes. The theme is already visible inside (`/run/h
 `XCURSOR_PATH`); it only needs the name and size, the same as the desktop's:
 
 ```bash
-flatpak override --user --env=XCURSOR_THEME=volantes_cursors --env=XCURSOR_SIZE=24 dev.vencord.Vesktop
+flatpak override --user --env=XCURSOR_THEME=oreo_spark_lime_cursors --env=XCURSOR_SIZE=24 dev.vencord.Vesktop
 mkdir -p ~/.var/app/dev.vencord.Vesktop/config/gtk-3.0
-printf '[Settings]\ngtk-cursor-theme-name=volantes_cursors\ngtk-cursor-theme-size=24\n' \
+printf '[Settings]\ngtk-cursor-theme-name=oreo_spark_lime_cursors\ngtk-cursor-theme-size=24\n' \
     > ~/.var/app/dev.vencord.Vesktop/config/gtk-3.0/settings.ini
 ```
 

@@ -58,7 +58,7 @@ xbps-query -p pkgver xfdesktop             # xfdesktop-4.20.2_2 (or Void's, if v
 xbps-query -p pkgver Thunar                # Thunar-4.20.10_2
 
 # 6. game mode
-grep -E "mode:|cursor:" ~/.local/state/steam-game-mode.log | tail -2   # direct screen (DRM) / volantes_cursors
+grep -E "mode:|cursor:" ~/.local/state/steam-game-mode.log | tail -2   # direct screen (DRM) / oreo_spark_lime_cursors
 grep -a 'mode: direct screen' ~/.local/state/steam-game-mode.log | tail -1   # …; refresh rates 48,144
 grep -c ENABLE_GAMESCOPE_WSI /usr/local/bin/steam-game-mode   # 1
 getcap /usr/bin/gamescope                  # cap_sys_nice=eip

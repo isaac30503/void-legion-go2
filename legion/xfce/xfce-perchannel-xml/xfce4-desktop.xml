@@ -6,18 +6,18 @@
     <property name="screen0" type="empty">
       <property name="monitoreDP-1" type="empty">
         <property name="workspace0" type="empty">
-          <property name="last-image" type="string" value="/usr/share/backgrounds/xfce/xfce-mouserace.svg"/>
+          <property name="last-image" type="string" value="@TARGET_HOME@/.local/share/backgrounds/xfce-terminal/xfce-mouserace.svg"/>
           <property name="image-style" type="int" value="5"/>
         </property>
       </property>
       <property name="monitor0" type="empty">
-        <property name="image-path" type="string" value="/usr/share/backgrounds/xfce/xfce-mouserace.svg"/>
+        <property name="image-path" type="string" value="@TARGET_HOME@/.local/share/backgrounds/xfce-terminal/xfce-mouserace.svg"/>
         <property name="image-show" type="bool" value="true"/>
         <property name="image-style" type="int" value="5"/>
       </property>
       <property name="monitorDP-1" type="empty">
         <property name="workspace0" type="empty">
-          <property name="last-image" type="string" value="/usr/share/backgrounds/xfce/xfce-mouserace.svg"/>
+          <property name="last-image" type="string" value="@TARGET_HOME@/.local/share/backgrounds/xfce-terminal/xfce-mouserace.svg"/>
           <property name="image-style" type="int" value="5"/>
         </property>
       </property>

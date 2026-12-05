@@ -4,6 +4,17 @@ The notable changes of the system and this repository, newest first. The full ac
 attempts, measurements) is in the private repository's archive and, until 2026-10-14, in the tag
 `recipe-single-file` (*History*).
 
+## 2026-12-05
+
+- **Cursor switched to Oreo Spark Lime and Xfce backgrounds themed to the Super Game Bro palette**
+  ([Look and feel](docs/5-desktop/2-look-and-feel.md#icons-theme-and-cursor)):
+  replaced `volantes_cursors` with `oreo_spark_lime_cursors` (`oreo-spark-lime-cursors.tar.gz`, Oreo Cursors from
+  xfce-look.org `p/1360254`, uploaded to Release `assets-2026-10-26`) across mango, labwc, Xfce xsettings, LightDM
+  greeter and Vesktop Flatpak. Added `common/xfce/recolor-xfce-backgrounds.py` (`xfce-backgrounds` piece in
+  `install/pieces.tsv`, stage 7) to generate `~/.local/share/backgrounds/xfce-terminal/` from
+  `/usr/share/backgrounds/xfce/` preserving vector SVGs and fixing the upstream `+3.375 px` border offset in
+  `xfce-light.svg`.
+
 ## 2026-12-04
 
 - **Primary terminal migrated to `xfce4-terminal` (`xterm` kept as historical fallback)**

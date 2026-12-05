@@ -80,7 +80,7 @@ it enters Game Mode by itself.
 grep -m1 'mode:' ~/.local/state/steam-game-mode.log     # mode: direct screen (DRM)
 pgrep -a gamescope                                      # gamescope-wl …, with --xwayland-count 2 and not -w 1280
 getcap /usr/bin/gamescope                               # cap_sys_nice=eip
-grep cursor: ~/.local/state/steam-game-mode.log         # cursor: volantes_cursors
+grep cursor: ~/.local/state/steam-game-mode.log         # cursor: oreo_spark_lime_cursors
 ```
 
 gamescope's process is called **`gamescope-wl`**. From Game Mode to Steam's interface takes seconds (with Steam

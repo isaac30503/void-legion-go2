@@ -2,7 +2,7 @@
 # X11 desktop on the Legion, root part 2: login screen the same as the session (docs/5-desktop/2-look-and-feel.md).
 # Previous (Spanish) name: escritorio-2-root.sh.
 #   sudo bash legion/desktop-2-root.sh        log: ~/desktop-2-root.log
-# Needs the user part first (the block of docs/5-desktop/1-xfce.md) (Orchis in ~/.themes, Volantes and the Blocks font in ~).
+# Needs the user part first (the block of docs/5-desktop/1-xfce.md) (Orchis in ~/.themes, Oreo Spark Lime and the Blocks font in ~).
 set -e
 R=$(dirname "$(readlink -f "$0")"); until [ -f "$R/lib/common.sh" ] || [ "$R" = / ]; do R=$(dirname "$R"); done
 . "$R/lib/common.sh"
@@ -12,7 +12,7 @@ exec > >(tee -a "$H/desktop-2-root.log") 2>&1
 X="$REPO_ROOT/common/xfce"
 t "=== %s start" "$(date)"
 cp -r "$H/.themes/Orchis-Green-Dark-Compact" /usr/share/themes/
-cp -r "$H/.local/share/icons/volantes_cursors" /usr/share/icons/
+cp -r "$H/.local/share/icons/oreo_spark_lime_cursors" /usr/share/icons/
 mkdir -p /usr/local/share/fonts/jetbrains-blocks
 cp "$H/.local/share/fonts/jetbrains-blocks/"*.ttf /usr/local/share/fonts/jetbrains-blocks/
 fc-cache -f /usr/local/share/fonts/jetbrains-blocks
