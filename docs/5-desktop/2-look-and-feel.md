@@ -87,8 +87,11 @@ The plugin numbers come from the restored panel configuration; if the panel is r
 - **`btop`:** `~/.config/btop/btop.conf` (`common/terminal/btop.conf`) sets `color_theme = "TTY"` and
   `theme_background = False` so `btop` follows the terminal's 16-color Super Game Bro palette and background.
 - **The default terminal for everything:** `~/.config/xfce4/helpers.rc` (`TerminalEmulator=xfce4-terminal`, for `exo-open`),
-  `~/.local/bin/xdg-terminal-exec` (a substitute for GTK apps' `Terminal=true`; Void does not package the real one)
-  and `TERMINAL=xfce4-terminal` in `~/.xprofile` (which also puts `~/.local/bin` in the session's `PATH`).
+  `~/.local/share/xfce4/helpers/xfce4-terminal.desktop` (overrides `X-XFCE-CommandsWithParameter` to pass
+  `--hide-menubar --hide-scrollbar -x %s` so `Terminal=true` apps from the app drawer like `btop` open without bars while
+  interactive terminals keep them), `~/.local/bin/xdg-terminal-exec` (a substitute for GTK apps' `Terminal=true`; Void
+  does not package the real one) and `TERMINAL=xfce4-terminal` in `~/.xprofile` (which also puts `~/.local/bin` in the
+  session's `PATH`).
 - **Historical fallback (`xterm`):** `xterm`, `xrdb`, `~/.Xresources` (`common/terminal/Xresources`, loaded by
   `/etc/lightdm/Xsession` on X11 and by `mango`/`labwc` in Xwayland) and `~/.local/share/icons/xterm-papirus.xpm` stay
   installed and configured so `xterm` keeps its original Super Game Bro theme, `JetBrainsMono NFM Blocks 10`,

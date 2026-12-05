@@ -75,10 +75,11 @@ cp -r "$V/terminal/jetbrains-blocks" ~/.local/share/fonts/ && chmod +x ~/.local/
 fc-cache -f ~/.local/share/fonts
 tar xzf "$V/xfce/orchis-themes.tar.gz" -C ~/.themes/
 tar xzf "$V/xfce/volantes-cursors.tar.gz" -C ~/.local/share/icons/
-X="$V/terminal"; mkdir -p ~/.config/xfce4 ~/.config/btop
+X="$V/terminal"; mkdir -p ~/.config/xfce4 ~/.config/btop ~/.local/share/xfce4/helpers
 cp "$X/Xresources" ~/.Xresources && cp "$X/xterm-papirus.xpm" ~/.local/share/icons/
 cp "$X/helpers.rc" ~/.config/xfce4/helpers.rc && cp "$X/xprofile" ~/.xprofile
 cp "$X/btop.conf" ~/.config/btop/btop.conf
+cp "$X/xfce4-terminal.desktop" ~/.local/share/xfce4/helpers/xfce4-terminal.desktop
 cp "$X/xdg-terminal-exec" ~/.local/bin/ && chmod +x ~/.local/bin/xdg-terminal-exec
 mkdir -p ~/.config/fastfetch && cp "$V/fastfetch/gen-config.py" ~/.config/fastfetch/ && python3 ~/.config/fastfetch/gen-config.py'
 stage "8. Desktop: the login screen (docs/5-desktop/2-look-and-feel.md)" run \
