@@ -17,6 +17,9 @@
 # Libxfce4windowing's xfw.Screen.get_default() hung at 100% CPU in userspace on monitor-removed/monitor-added
 # hotplug (2026-12-04). When the internal screen is alone, output-name is removed (Automatic).
 # Without an internal panel (a desktop machine) the panels are left alone. PANELS_ON_EXTERNAL=0 turns it off.
+# It also points Xwayland's RandR primary output (xrandr --output <name> --primary) at that same external
+# connector (and back to the internal panel when it goes): Wine/Proton and other X11 games pick their default
+# monitor and fullscreen resolution from XRandR primary, which otherwise stayed on eDP-1 (2026-12-04).
 # After every change of screens it also starts xfce4-panel if it is not running (it closed once when the TV was
 # unplugged, and nothing started it again).
 # In "Xfce (mango)" (MANGO_INSTANCE_SIGNATURE set, 2026-10-23, the Legion with its monitor) two more things:
@@ -102,10 +105,39 @@ def panels_output():
             return name                                # connector name (e.g. DP-1, HDMI-A-1)
     return None
 
+def internal_output():
+    """The first active built-in DRM connector (e.g. eDP-1), or None."""
+    for path in sorted(glob.glob("/sys/class/drm/card*-*")):
+        name = os.path.basename(path).split("-", 1)[1]
+        if not name.startswith(("eDP-", "LVDS-", "DSI-")):
+            continue
+        if _read(os.path.join(path, "status")) == "connected" and _read(os.path.join(path, "enabled")) == "enabled":
+            return name
+    return None
+
+last_primary = None
+
+def set_xwayland_primary(want):
+    """Point Xwayland's RandR primary output at the external screen (or back to the internal one)."""
+    global last_primary
+    if want is False or not os.environ.get("DISPLAY"):
+        return
+    target = want or internal_output()
+    if not target:
+        return
+    try:
+        r = subprocess.run(["xrandr", "--output", target, "--primary"], capture_output=True, text=True)
+    except OSError:
+        return
+    if r.returncode == 0 and target != last_primary:
+        last_primary = target
+        note(f"xwayland primary: {target}")
+
 def place_panels():
     if os.environ.get("PANELS_ON_EXTERNAL") == "0":
         return
     want = panels_output()
+    set_xwayland_primary(want)
     if want is False:
         return
     try:
