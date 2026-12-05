@@ -12,4 +12,5 @@
   <property name="color-cursor-use-default" type="bool" value="false"/>
   <property name="color-cursor" type="string" value="#D4F060"/>
   <property name="color-palette" type="string" value="#0D2A1A;#396840;#4A7828;#648820;#7AAE20;#88A827;#9CB827;#B8D432;#2E5B38;#468050;#5A9030;#78A020;#88A827;#9CB827;#B8D432;#D4F060"/>
+  <property name="misc-show-unsafe-paste-dialog" type="bool" value="false"/>
 </channel>
