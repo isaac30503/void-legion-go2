@@ -16,7 +16,7 @@ sudo bash "$B/legion/desktop-1-root.sh"     # log ~/desktop-1-root.log
 It deletes the `.new-*` of `/etc`, installs `fish-shell fzf ntfs-3g curl git ripgrep xdg-utils xrandr` and the
 desktop software (`xterm xrdb xprop xdotool librsvg-utils ImageMagick fastfetch xfce4-docklike-plugin
 xfce4-clipman-plugin papirus-icon-theme papirus-folders sassc gtk-engine-murrine xfce4-screensaver
-xfce4-screenshooter btop blueman adwaita-fonts twemoji noto-fonts-ttf libspa-bluetooth wl-clipboard`), sets the teal Papirus
+xfce4-screenshooter btop blueman adwaita-fonts twemoji noto-fonts-ttf libspa-bluetooth wl-clipboard celluloid`), sets the green Papirus
 folders and enables `bluetoothd`.
 
 Then, as the user ([look and feel](2-look-and-feel.md) explains each piece):
@@ -41,8 +41,11 @@ cp "$V/fonts/"*.ttf ~/.local/share/fonts/
 cp -r "$V/xterm/jetbrains-blocks" ~/.local/share/fonts/ && chmod +x ~/.local/share/fonts/jetbrains-blocks/regenerate.sh
 fc-cache -f ~/.local/share/fonts
 tar xzf "$V/xfce/orchis-themes.tar.gz" -C ~/.themes/
+mkdir -p ~/.config/gtk-4.0 && ln -sfn ~/.themes/Orchis-Green-Dark-Compact/gtk-4.0/{gtk.css,gtk-dark.css,assets} ~/.config/gtk-4.0/
 tar xzf "$V/xfce/oreo-spark-lime-cursors.tar.gz" -C ~/.local/share/icons/
 python3 "$V/xfce/recolor-xfce-backgrounds.py"
+# default video player (Celluloid: Wayland-native mpv frontend; Parole 4.20 only embeds via X11 ximagesink)
+xdg-mime default io.github.celluloid_player.Celluloid.desktop $(grep '^MimeType=' /usr/share/applications/io.github.celluloid_player.Celluloid.desktop | cut -d= -f2 | tr ';' '\n' | grep -E '^(video/|application/x-matroska$)')
 # xterm and the default terminal
 X="$V/xterm"; mkdir -p ~/.config/xfce4
 cp "$X/Xresources" ~/.Xresources && cp "$X/xterm-papirus.xpm" ~/.local/share/icons/

@@ -74,8 +74,12 @@ cp "$V/fonts/"*.ttf ~/.local/share/fonts/
 cp -r "$V/terminal/jetbrains-blocks" ~/.local/share/fonts/ && chmod +x ~/.local/share/fonts/jetbrains-blocks/regenerate.sh
 fc-cache -f ~/.local/share/fonts
 tar xzf "$V/xfce/orchis-themes.tar.gz" -C ~/.themes/
+mkdir -p ~/.config/gtk-4.0 && ln -sfn ~/.themes/Orchis-Green-Dark-Compact/gtk-4.0/{gtk.css,gtk-dark.css,assets} ~/.config/gtk-4.0/
 tar xzf "$V/xfce/oreo-spark-lime-cursors.tar.gz" -C ~/.local/share/icons/
 python3 "$V/xfce/recolor-xfce-backgrounds.py"
+if [ -f /usr/share/applications/io.github.celluloid_player.Celluloid.desktop ]; then
+  xdg-mime default io.github.celluloid_player.Celluloid.desktop $(grep "^MimeType=" /usr/share/applications/io.github.celluloid_player.Celluloid.desktop | cut -d= -f2 | tr ";" "\n" | grep -E "^(video/|application/x-matroska$)")
+fi
 X="$V/terminal"; mkdir -p ~/.config/xfce4 ~/.config/btop ~/.local/share/xfce4/helpers
 cp "$X/Xresources" ~/.Xresources && cp "$X/xterm-papirus.xpm" ~/.local/share/icons/
 cp "$X/helpers.rc" ~/.config/xfce4/helpers.rc && cp "$X/xprofile" ~/.xprofile
