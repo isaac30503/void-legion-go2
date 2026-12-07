@@ -14,23 +14,44 @@
     margin: 2px;
 }
 
+/* Top bar (panel-1 and centered clock panel-3, 26 px tall): rounded hover/active highlights
+   with higher contrast than Orchis's default 8%/10% white on solid black. */
+#XfcePanelWindow.panel-1 button,
+#XfcePanelWindow.panel-3 button {
+    border-radius: 6px;
+    margin: 2px 1px;
+}
+#XfcePanelWindow.panel-1 button:hover,
+#XfcePanelWindow.panel-3 button:hover {
+    background-color: rgba(255, 255, 255, 0.095);
+    box-shadow: none;
+}
+#XfcePanelWindow.panel-1 button:active,
+#XfcePanelWindow.panel-1 button:checked,
+#XfcePanelWindow.panel-1 button.active_group,
+#XfcePanelWindow.panel-3 button:active,
+#XfcePanelWindow.panel-3 button:checked {
+    background-color: rgba(255, 255, 255, 0.122);
+    box-shadow: none;
+}
+
 /* Workspaces ("pager" plugin, plugin-20 of the top panel, in buttons mode):
    the active workspace is a white circle with the number in black; the others, without background.
    xfce4-panel 4.20 names each plugin #<name>-<id> and the active workspace is the :checked button. */
-#pager-20 button {
+#XfcePanelWindow.panel-1 #pager-20 button {
     min-width: 20px;
     min-height: 20px;
     padding: 0;
     margin: 2px 1px;
     border-radius: 999px;
 }
-#pager-20 button:checked {
+#XfcePanelWindow.panel-1 #pager-20 button:checked {
     background-color: #ffffff;
     background-image: none;
     border-color: transparent;
     box-shadow: none;
 }
-#pager-20 button:checked label {
+#XfcePanelWindow.panel-1 #pager-20 button:checked label {
     color: #000000;
 }
 
