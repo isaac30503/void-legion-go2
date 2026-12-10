@@ -1,0 +1,83 @@
+#!/bin/sh
+# mango-wake — in "Xfce (mango)", wakes external monitors after s2idle suspend (2026-12-09).
+# Installed in ~/.local/bin/mango-wake by common/xfce-wayland/install-xfce-mango.sh; docs/5-desktop/5-mango.md.
+# Why: on the Legion Go 2 (amdgpu + USB-C dock DP-to-HDMI), resuming from s2idle leaves card0-DP-1 as
+# connected/enabled/dpms=On while the external monitor gets no signal until the link is renegotiated.
+# Cycling DPMS via mango's native sleep_monitor/wakeup_monitor restores the signal in ~2 s without
+# moving windows or touching display profiles.
+# EVENT-DRIVEN: listens on the system D-Bus for elogind's PrepareForSleep(false) signal via dbus-monitor
+# (filtered in dbus-daemon; 0 % CPU idle, no polling, no sleeps). With no active external connector it
+# does nothing. Pass --now to run one cycle immediately.
+# Log: ~/.local/state/mango-wake.log (redone every session).
+set -eu
+
+LOG="${XDG_STATE_HOME:-$HOME/.local/state}/mango-wake.log"
+mkdir -p "$(dirname "$LOG")"
+
+note() {
+    printf '%s %s\n' "$(date +%H:%M:%S)" "$1" >> "$LOG"
+}
+
+wake_external() {
+    found=0
+    for path in /sys/class/drm/card*-*; do
+        [ -r "$path/status" ] && [ -r "$path/enabled" ] || continue
+        base=${path##*/}
+        name=${base#*-}
+        case "$name" in
+            eDP-*|LVDS-*|DSI-*|Writeback-*) continue ;;
+        esac
+        [ "$(cat "$path/status" 2>/dev/null)" = "connected" ] || continue
+        [ "$(cat "$path/enabled" 2>/dev/null)" = "enabled" ] || continue
+        found=1
+        if mmsg dispatch "sleep_monitor,$name" >/dev/null 2>&1 \
+           && mmsg dispatch "wakeup_monitor,$name" >/dev/null 2>&1; then
+            note "wake: cycled $name (sleep_monitor/wakeup_monitor)"
+        else
+            note "wake: failed to cycle $name"
+        fi
+    done
+    [ "$found" -eq 1 ] || note "wake: no active external monitor"
+}
+
+if [ "${1:-}" = "--now" ]; then
+    wake_external
+    exit 0
+fi
+
+# Single instance per user session.
+LOCK="${XDG_RUNTIME_DIR:-/tmp}/mango-wake.lock"
+exec 9>"$LOCK"
+flock -n 9 || exit 0
+
+: > "$LOG"
+note "watching PrepareForSleep"
+
+FIFO="${XDG_RUNTIME_DIR:-/tmp}/mango-wake.$$.fifo"
+rm -f "$FIFO"
+mkfifo -m 600 "$FIFO"
+
+dbus-monitor --system \
+    "type='signal',interface='org.freedesktop.login1.Manager',member='PrepareForSleep'" \
+    >"$FIFO" 2>/dev/null &
+MON_PID=$!
+
+cleanup() {
+    kill "$MON_PID" 2>/dev/null || true
+    rm -f "$FIFO"
+}
+trap cleanup EXIT INT TERM HUP
+
+seen=0
+while IFS= read -r line; do
+    case "$line" in
+        *member=PrepareForSleep*) seen=1 ;;
+        *"boolean false"*)
+            if [ "$seen" -eq 1 ]; then
+                seen=0
+                wake_external
+            fi
+            ;;
+        *"boolean true"*) seen=0 ;;
+    esac
+done < "$FIFO"
