@@ -1324,8 +1324,13 @@ class QuickSettingsWindow(Gtk.Window):
         self._set_tile_active(self.tile_bt, bt_on)
         if bt_on and bt_conn:
             self.lbl_bt_sub.set_text(bt_conn[0][1])
+            self.ico_bt.set_from_icon_name("bluetooth-paired-symbolic", Gtk.IconSize.MENU)
         else:
             self.lbl_bt_sub.set_text("Activado" if bt_on else "Desactivado")
+            self.ico_bt.set_from_icon_name(
+                "bluetooth-active-symbolic" if bt_on else "bluetooth-disabled-symbolic",
+                Gtk.IconSize.MENU,
+            )
 
         self._dnd = dnd
         self._set_tile_active(self.tile_dnd, dnd)
@@ -1466,7 +1471,15 @@ class QuickSettingsWindow(Gtk.Window):
     def _update_bt_ui(self, bt_on, bt_conn):
         self._bt_on = bt_on
         self._set_tile_active(self.tile_bt, bt_on)
-        self.lbl_bt_sub.set_text(bt_conn[0][1] if (bt_on and bt_conn) else ("Activado" if bt_on else "Desactivado"))
+        if bt_on and bt_conn:
+            self.lbl_bt_sub.set_text(bt_conn[0][1])
+            self.ico_bt.set_from_icon_name("bluetooth-paired-symbolic", Gtk.IconSize.MENU)
+        else:
+            self.lbl_bt_sub.set_text("Activado" if bt_on else "Desactivado")
+            self.ico_bt.set_from_icon_name(
+                "bluetooth-active-symbolic" if bt_on else "bluetooth-disabled-symbolic",
+                Gtk.IconSize.MENU,
+            )
         return False
 
     def _on_dnd_toggle(self, _btn):

@@ -357,6 +357,7 @@ static gboolean update_bt_cb(gpointer data) {
         500, NULL, NULL);
 
     gboolean powered = FALSE;
+    gboolean any_connected = FALSE;
     if (res) {
         GVariant *objs = g_variant_get_child_value(res, 0);
         GVariantIter iter;
@@ -373,6 +374,15 @@ static gboolean update_bt_cb(gpointer data) {
                 }
                 g_variant_unref(ad);
             }
+            GVariant *dev = g_variant_lookup_value(ifaces, "org.bluez.Device1", G_VARIANT_TYPE("a{sv}"));
+            if (dev) {
+                GVariant *vc = g_variant_lookup_value(dev, "Connected", G_VARIANT_TYPE_BOOLEAN);
+                if (vc) {
+                    if (g_variant_get_boolean(vc)) any_connected = TRUE;
+                    g_variant_unref(vc);
+                }
+                g_variant_unref(dev);
+            }
             g_variant_unref(ifaces);
         }
         g_variant_unref(objs);
@@ -380,7 +390,8 @@ static gboolean update_bt_cb(gpointer data) {
     }
 
     if (powered) {
-        gtk_image_set_from_icon_name(GTK_IMAGE(qs->ico_bt), "bluetooth-active-symbolic", GTK_ICON_SIZE_MENU);
+        const char *bt_ico = any_connected ? "bluetooth-paired-symbolic" : "bluetooth-active-symbolic";
+        gtk_image_set_from_icon_name(GTK_IMAGE(qs->ico_bt), bt_ico, GTK_ICON_SIZE_MENU);
         gtk_widget_set_opacity(qs->ico_bt, 1.0);
         gtk_widget_show(qs->ico_bt);
     } else {
