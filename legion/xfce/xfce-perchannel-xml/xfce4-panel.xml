@@ -22,10 +22,8 @@
         <value type="int" value="3"/>
         <value type="int" value="7"/>
         <value type="int" value="9"/>
-        <value type="int" value="4"/>
         <value type="int" value="6"/>
-        <value type="int" value="19"/>
-        <value type="int" value="23"/>
+        <value type="int" value="24"/>
       </property>
       <property name="autohide-behavior" type="uint" value="0"/>
       <property name="background-style" type="uint" value="1"/>
@@ -176,6 +174,7 @@
         <value type="string" value="exit.desktop"/>
       </property>
     </property>
+    <property name="plugin-24" type="string" value="quick-settings"/>
     <property name="clipman" type="empty">
       <property name="tweaks" type="empty">
         <property name="never-confirm-history-clear" type="bool" value="false"/>

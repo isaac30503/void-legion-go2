@@ -1,0 +1,12 @@
+[Xfce Panel]
+Type=X-XFCE-PanelPlugin
+Encoding=UTF-8
+Name=Quick Settings
+Name[es]=Menú del sistema
+Comment=Unified system indicator pill (network, Bluetooth, volume, battery) and quick settings popup
+Comment[es]=Píldora unificada de estado (red, Bluetooth, volumen, batería) y menú rápido del sistema
+Icon=emblem-system-symbolic
+X-XFCE-Module=quicksettings
+X-XFCE-Internal=FALSE
+X-XFCE-API=2.0
+X-XFCE-Unique=true

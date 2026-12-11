@@ -135,6 +135,24 @@ Inside the Wayland session: `echo $XDG_SESSION_TYPE` → `wayland`; `pgrep -a la
 ~/.config/xfce4/labwc/autostart` → 2. Also: `fish -c 'functions -q install-pkg disk-ops ssh-setup; and echo OK'`,
 `void-update --version`.
 
+## Quick Settings menu (`xfce-quick-settings`)
+
+A lightweight GTK3 + `gtk-layer-shell` Quick Settings popup (`~/.local/bin/xfce-quick-settings`) paired with a
+native, event-driven `xfce4-panel` 2.0 plugin (`libquicksettings.so`: network, Bluetooth, volume, battery and power
+icons in one pill, updated via D-Bus and `pactl subscribe` with zero polling). It follows the active GTK theme
+(`Orchis-Green-Dark-Compact`) and replaces the separate `pulseaudio`, `power-manager-plugin`, `salir` launcher and
+`nm-applet`/`blueman` tray icons.
+
+```bash
+sudo sh "$B/common/xfce-wayland/quick-settings/install-quick-settings.sh"            # --remove undoes it
+```
+
+Includes global output/mic volume sliders (filtering unavailable HDMI ports), global brightness (internal backlight
++ external monitors via `ddcutil` and `i2c-dev`), Wi-Fi/Bluetooth inline menus, passwordless `platform_profile`
+switching (`45-platform-profile.rules`; `switch-mode-root` stops `decky` on desktop so Decky's TDP plugin stays
+scoped to Game Mode), Do Not Disturb (`xfce4-notifyd`), and global `mangowc` layout switching (`Dwindle`,
+`Scroller`, `Floating`).
+
 ## Known limits on Wayland
 
 No screen lock (`xfce4-screensaver` is X11 only); the shortcuts of `xfce4-keyboard-shortcuts` do not apply (they

@@ -118,6 +118,18 @@ case "\$1" in
 esac
 [ -f "\$D" ] || exit 1
 sed -i "s/^autologin-session=.*/autologin-session=\$s/" "\$D"
+# Decky Loader (and its Panel de Control plugin): only in Game Mode. On the desktop,
+# Panel de Control reasserts platform_profile=custom over Xfce's power profiles.
+# /etc/sv/decky/down keeps it off across reboots while staying on the desktop.
+if [ -d /etc/sv/decky ]; then
+    if [ "\$1" = game ]; then
+        rm -f /etc/sv/decky/down
+        sv start decky >/dev/null 2>&1 || true
+    else
+        : > /etc/sv/decky/down
+        sv stop decky >/dev/null 2>&1 || true
+    fi
+fi
 # Steam open ("X11 Desktop"/"labwc Desktop"/"mango Desktop" launchers from the desktop): restarting
 # lightdm takes the session with Steam inside and on start it did the full verification. It is
 # closed cleanly first, as in 05-close-steam.sh (steam -shutdown as its user, with the process's

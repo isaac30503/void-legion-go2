@@ -4,6 +4,24 @@ The notable changes of the system and this repository, newest first. The full ac
 attempts, measurements) is in the private repository's archive and, until 2026-10-14, in the tag
 `recipe-single-file` (*History*).
 
+## 2026-12-11
+
+- **Unified Quick Settings popup and native `xfce4-panel` pill (`xfce-quick-settings`)**
+  ([Xfce](docs/5-desktop/1-xfce.md#quick-settings-menu-xfce-quick-settings)):
+  added `common/xfce-wayland/quick-settings/` (`xfce-quick-settings` piece in `install/pieces.tsv`, `LI`) — a
+  fixed-width (384 px) GTK3 + `gtk-layer-shell` one-shot popup styled with `Orchis-Green-Dark-Compact` and paired
+  with an event-driven `xfce4-panel` 2.0 C plugin (`libquicksettings.so`, D-Bus UPower/NetworkManager/BlueZ +
+  `pactl subscribe`). Covers output/mic volume (filtering unavailable HDMI UCM ports), global brightness (internal
+  backlight + external monitors via `ddcutil` and `i2c-dev`), Wi-Fi/Bluetooth inline menus, passwordless
+  `platform_profile` switching (`45-platform-profile.rules`), Do Not Disturb, global `mangowc` layout switching
+  (`Dwindle`/`Scroller`/`Floating`) and Game Mode. Replaces `pulseaudio`, `power-manager-plugin`, the exit launcher
+  and the `nm-applet`/`blueman` tray icons on `panel-1`.
+- **Decky Loader scoped to Game Mode (`switch-mode-root`)**:
+  `common/steam/install-passwordless-switch.sh` now writes `/etc/sv/decky/down` and stops `decky` on desktop
+  sessions, and removes `down` + starts `decky` on `game`, preventing Decky's `Panel de Control` from reasserting
+  `platform_profile=custom` over Xfce's power profiles.
+- **Audio priority updated for ALSA UCM (`HiFi`) node names** (`legion/wireplumber/51-audio-priority.conf`).
+
 ## 2026-12-05
 
 - **Cursor switched to Oreo Spark Lime and Xfce backgrounds themed to the Super Game Bro palette**
