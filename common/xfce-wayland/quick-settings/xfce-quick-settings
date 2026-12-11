@@ -843,11 +843,22 @@ def run_float_watcher():
 
 # --- UI ---
 
-CARD_WIDTH = 384
+def compute_card_width():
+    """Calcula un ancho estático proporcional al monitor (20 % del ancho lógico, acotado a 320..420 px)."""
+    try:
+        disp = Gdk.Display.get_default()
+        if disp is not None:
+            mon = disp.get_primary_monitor() or disp.get_monitor(0)
+            if mon is not None:
+                geo = mon.get_geometry()
+                return max(320, min(420, int(round(geo.width * 0.20))))
+    except Exception:
+        pass
+    return 384
 
 
 class FixedWidthBox(Gtk.Box):
-    """Gtk.Box cuyo ancho mínimo y natural es siempre exactamente CARD_WIDTH."""
+    """Gtk.Box cuyo ancho mínimo y natural es siempre exactamente width."""
 
     def __init__(self, width, **kwargs):
         super().__init__(**kwargs)
@@ -946,7 +957,7 @@ class QuickSettingsWindow(Gtk.Window):
         card_eb.connect("button-press-event", lambda _w, _e: True)
         outer.pack_start(card_eb, False, False, 0)
 
-        self.card = FixedWidthBox(CARD_WIDTH, orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.card = FixedWidthBox(compute_card_width(), orientation=Gtk.Orientation.VERTICAL, spacing=10)
         self.card.get_style_context().add_class("qs-card")
         card_eb.add(self.card)
 
