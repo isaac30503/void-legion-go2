@@ -277,12 +277,13 @@ crashed the session and was removed.
   without a border as in labwc: checked, y=712–1072 with the usual 8 px gap.
 - **The screen-share chooser** (Legion): sharing works in mango (Vesktop, 2026-10-23); it floats on top without a
   border, so focus does not light it up (the user's choice).
-- **External monitor after s2idle suspend (`~/.local/bin/mango-wake`)** (Legion, 2026-12-09): resuming from `s2idle`
-  with the USB-C dock left `card0-DP-1` as `connected`/`enabled`/`dpms=On` while the HDMI monitor got no signal until
-  replugged. `mango-wake` (started by `exec_once`) listens on the system D-Bus for elogind's `PrepareForSleep(false)`
-  and runs `mmsg dispatch sleep_monitor,<out>` followed by `wakeup_monitor,<out>` on every active external DRM
-  connector, restoring the signal in ~2 s without moving windows or touching display profiles (log in
-  `~/.local/state/mango-wake.log`; no-op when no external monitor is connected).
+- **External monitor on session start and after s2idle suspend (`~/.local/bin/mango-wake`)** (Legion, 2026-12-09):
+  both session start and resuming from `s2idle` with the USB-C dock can leave `card0-DP-1` as
+  `connected`/`enabled`/`dpms=On` while the HDMI monitor gets no signal until replugged. `mango-wake` (started by
+  `exec_once`) cycles `mmsg dispatch sleep_monitor,<out>` followed by `wakeup_monitor,<out>` on every active external
+  DRM connector once on startup and again on every elogind `PrepareForSleep(false)` system D-Bus signal, restoring the
+  signal in ~2 s without moving windows or touching display profiles (log in `~/.local/state/mango-wake.log`; no-op
+  when no external monitor is connected).
 
 ## Remove
 

@@ -1,8 +1,8 @@
 #!/bin/sh
-# mango-wake — in "Xfce (mango)", wakes external monitors after s2idle suspend (2026-12-09).
+# mango-wake — in "Xfce (mango)", wakes external monitors on session start and after s2idle suspend (2026-12-09).
 # Installed in ~/.local/bin/mango-wake by common/xfce-wayland/install-xfce-mango.sh; docs/5-desktop/5-mango.md.
-# Why: on the Legion Go 2 (amdgpu + USB-C dock DP-to-HDMI), resuming from s2idle leaves card0-DP-1 as
-# connected/enabled/dpms=On while the external monitor gets no signal until the link is renegotiated.
+# Why: on the Legion Go 2 (amdgpu + USB-C dock DP-to-HDMI), both session start and resuming from s2idle can leave
+# card0-DP-1 as connected/enabled/dpms=On while the external monitor gets no signal until the link is renegotiated.
 # Cycling DPMS via mango's native sleep_monitor/wakeup_monitor restores the signal in ~2 s without
 # moving windows or touching display profiles.
 # EVENT-DRIVEN: listens on the system D-Bus for elogind's PrepareForSleep(false) signal via dbus-monitor
@@ -19,6 +19,7 @@ note() {
 }
 
 wake_external() {
+    reason=${1:-wake}
     found=0
     for path in /sys/class/drm/card*-*; do
         [ -r "$path/status" ] && [ -r "$path/enabled" ] || continue
@@ -32,16 +33,16 @@ wake_external() {
         found=1
         if mmsg dispatch "sleep_monitor,$name" >/dev/null 2>&1 \
            && mmsg dispatch "wakeup_monitor,$name" >/dev/null 2>&1; then
-            note "wake: cycled $name (sleep_monitor/wakeup_monitor)"
+            note "$reason: cycled $name (sleep_monitor/wakeup_monitor)"
         else
-            note "wake: failed to cycle $name"
+            note "$reason: failed to cycle $name"
         fi
     done
-    [ "$found" -eq 1 ] || note "wake: no active external monitor"
+    [ "$found" -eq 1 ] || note "$reason: no active external monitor"
 }
 
 if [ "${1:-}" = "--now" ]; then
-    wake_external
+    wake_external now
     exit 0
 fi
 
@@ -52,6 +53,7 @@ flock -n 9 || exit 0
 
 : > "$LOG"
 note "watching PrepareForSleep"
+wake_external start
 
 FIFO="${XDG_RUNTIME_DIR:-/tmp}/mango-wake.$$.fifo"
 rm -f "$FIFO"
@@ -75,7 +77,7 @@ while IFS= read -r line; do
         *"boolean false"*)
             if [ "$seen" -eq 1 ]; then
                 seen=0
-                wake_external
+                wake_external wake
             fi
             ;;
         *"boolean true"*) seen=0 ;;
