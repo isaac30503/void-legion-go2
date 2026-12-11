@@ -34,6 +34,8 @@ typedef struct {
     GPid pactl_pid;
     GIOChannel *pactl_ch;
     guint pactl_watch;
+    GFileMonitor *sock_mon;
+    char *sock_path;
     guint vol_debounce_id;
     guint nm_debounce_id;
     guint bt_debounce_id;
@@ -348,6 +350,19 @@ static void on_bt_signal(GDBusConnection *conn, const gchar *sender,
     qs->bt_debounce_id = g_timeout_add(120, update_bt_cb, qs);
 }
 
+static void sync_open_state(QSPlugin *qs) {
+    if (!qs->sock_path)
+        return;
+    gboolean open = g_file_test(qs->sock_path, G_FILE_TEST_EXISTS);
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(qs->button), open);
+}
+
+static void on_sock_changed(GFileMonitor *mon, GFile *file, GFile *other,
+                            GFileMonitorEvent ev, gpointer data) {
+    (void)mon; (void)file; (void)other; (void)ev;
+    sync_open_state((QSPlugin *)data);
+}
+
 /* --- Interacción del botón --- */
 
 static gboolean on_button_press(GtkWidget *w, GdkEventButton *ev, gpointer data) {
@@ -416,6 +431,11 @@ static void on_free_data(XfcePanelPlugin *plugin, gpointer data) {
 
     if (qs->pactl_watch) g_source_remove(qs->pactl_watch);
     if (qs->pactl_ch) g_io_channel_unref(qs->pactl_ch);
+    if (qs->sock_mon) {
+        g_file_monitor_cancel(qs->sock_mon);
+        g_object_unref(qs->sock_mon);
+    }
+    g_free(qs->sock_path);
     if (qs->pactl_pid > 0) {
         kill(qs->pactl_pid, SIGTERM);
         g_spawn_close_pid(qs->pactl_pid);
@@ -439,7 +459,7 @@ static void qs_construct(XfcePanelPlugin *plugin) {
         GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     g_object_unref(css);
 
-    qs->button = xfce_panel_create_button();
+    qs->button = xfce_panel_create_toggle_button();
     gtk_style_context_add_class(gtk_widget_get_style_context(qs->button), "qs-panel-pill");
     gtk_widget_add_events(qs->button, GDK_SCROLL_MASK | GDK_BUTTON_PRESS_MASK);
     g_signal_connect(qs->button, "button-press-event", G_CALLBACK(on_button_press), qs);
@@ -496,6 +516,18 @@ static void qs_construct(XfcePanelPlugin *plugin) {
     update_bt_cb(qs);
     update_volume_cb(qs);
     start_pactl_watch(qs);
+
+    /* Resaltado :checked mientras xfce-quick-settings esté abierto (inotify sobre el socket) */
+    const char *rdir = g_get_user_runtime_dir();
+    if (rdir && *rdir) {
+        qs->sock_path = g_build_filename(rdir, "xfce-quick-settings.sock", NULL);
+        GFile *sf = g_file_new_for_path(qs->sock_path);
+        qs->sock_mon = g_file_monitor_file(sf, G_FILE_MONITOR_NONE, NULL, NULL);
+        if (qs->sock_mon)
+            g_signal_connect(qs->sock_mon, "changed", G_CALLBACK(on_sock_changed), qs);
+        g_object_unref(sf);
+        sync_open_state(qs);
+    }
 }
 
 XFCE_PANEL_PLUGIN_REGISTER(qs_construct)
