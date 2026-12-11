@@ -39,9 +39,9 @@ window, .qs-card-eb {
 .qs-card {
     background-color: @theme_bg_color;
     color: @theme_fg_color;
-    border-radius: 10px;
+    border-radius: __S10__px;
     border: none;
-    padding: 12px;
+    padding: __S12__px;
     box-shadow: none;
 }
 
@@ -57,24 +57,24 @@ window, .qs-card-eb {
 .qs-section-sep {
     background-color: @borders;
     min-height: 1px;
-    margin: 2px 0;
+    margin: __S2__px 0;
 }
 
 .qs-pill-bat {
     background-color: @theme_base_color;
     border: 1px solid @borders;
-    border-radius: 8px;
-    padding: 5px 11px;
+    border-radius: __S8__px;
+    padding: __S5__px __S11__px;
     font-weight: 700;
-    font-size: 12.5px;
+    font-size: __FS_BAT__px;
 }
 
 .qs-circle-btn {
     background-color: @theme_base_color;
     border: 1px solid @borders;
-    border-radius: 8px;
-    min-width: 34px;
-    min-height: 34px;
+    border-radius: __S8__px;
+    min-width: __S34__px;
+    min-height: __S34__px;
     padding: 0;
 }
 
@@ -92,9 +92,9 @@ window, .qs-card-eb {
 .qs-icon-btn {
     background-color: transparent;
     border: 1px solid transparent;
-    border-radius: 6px;
-    min-width: 30px;
-    min-height: 30px;
+    border-radius: __S6__px;
+    min-width: __S30__px;
+    min-height: __S30__px;
     padding: 0;
 }
 
@@ -103,30 +103,30 @@ window, .qs-card-eb {
 }
 
 .qs-slider-row scale {
-    padding: 6px 4px;
+    padding: __S5__px __S4__px;
 }
 
 .qs-slider-row scale trough {
     background-color: alpha(@theme_fg_color, 0.16);
-    border-radius: 4px;
-    min-height: 4px;
+    border-radius: __S4__px;
+    min-height: __S4__px;
     border: none;
 }
 
 .qs-slider-row scale highlight {
     background-color: @theme_selected_bg_color;
-    border-radius: 4px;
-    min-height: 4px;
+    border-radius: __S4__px;
+    min-height: __S4__px;
     border: none;
 }
 
 .qs-slider-row scale slider {
     background-color: @theme_fg_color;
     background-image: none;
-    border-radius: 6px;
-    min-width: 14px;
-    min-height: 14px;
-    margin: -5px 0;
+    border-radius: __S6__px;
+    min-width: __S14__px;
+    min-height: __S14__px;
+    margin: -__S5__px 0;
     border: 1px solid rgba(0, 0, 0, 0.35);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
@@ -135,12 +135,12 @@ window, .qs-card-eb {
     background-color: #ffffff;
 }
 
-/* Botones de control 2xN (estilo Xfce/Orchis: rectángulo redondeado 8px) */
+/* Botones de control 2xN (estilo Xfce/Orchis, escalados a la resolución) */
 .qs-tile {
     background-color: @theme_base_color;
     border: 1px solid @borders;
-    border-radius: 8px;
-    min-height: 44px;
+    border-radius: __S8__px;
+    min-height: __S44__px;
 }
 
 .qs-tile.active {
@@ -151,23 +151,23 @@ window, .qs-card-eb {
 .qs-tile-main {
     background-color: transparent;
     border: none;
-    border-radius: 7px 0 0 7px;
-    padding: 5px 8px 5px 11px;
+    border-radius: __S7__px 0 0 __S7__px;
+    padding: __S4__px __S7__px __S4__px __S10__px;
 }
 
 .qs-tile-single {
     background-color: transparent;
     border: none;
-    border-radius: 7px;
-    padding: 5px 11px;
+    border-radius: __S7__px;
+    padding: __S4__px __S10__px;
 }
 
 .qs-tile-arrow {
     background-color: transparent;
     border: none;
-    border-radius: 0 7px 7px 0;
-    min-width: 30px;
-    padding: 0 6px;
+    border-radius: 0 __S7__px __S7__px 0;
+    min-width: __S28__px;
+    padding: 0 __S5__px;
     border-left: 1px solid @borders;
 }
 
@@ -183,12 +183,12 @@ window, .qs-card-eb {
 
 .qs-tile-title {
     font-weight: 700;
-    font-size: 12px;
+    font-size: __FS_TITLE__px;
     color: @theme_fg_color;
 }
 
 .qs-tile-sub {
-    font-size: 10.5px;
+    font-size: __FS_SUB__px;
     color: alpha(@theme_fg_color, 0.68);
 }
 
@@ -201,27 +201,31 @@ window, .qs-card-eb {
 }
 
 /* Submenús inline (estilo lista de appfinder / Orchis) */
-.qs-submenu {
+.qs-submenu-scroll {
     background-color: @theme_base_color;
-    border-radius: 8px;
-    padding: 8px;
-    margin-top: 2px;
+    border-radius: __S8__px;
     border: 1px solid @borders;
+    margin-top: __S2__px;
+}
+
+.qs-submenu {
+    background-color: transparent;
+    padding: __S8__px;
 }
 
 .qs-submenu-header {
     font-weight: 700;
-    font-size: 12px;
+    font-size: __FS_TITLE__px;
     color: alpha(@theme_fg_color, 0.85);
-    margin-bottom: 4px;
+    margin-bottom: __S4__px;
 }
 
 .qs-sub-item {
     background-color: transparent;
     border: 1px solid transparent;
-    border-radius: 6px;
-    padding: 6px 8px;
-    font-size: 12px;
+    border-radius: __S6__px;
+    padding: __S5__px __S8__px;
+    font-size: __FS_TITLE__px;
 }
 
 .qs-sub-item:hover {
@@ -235,30 +239,30 @@ window, .qs-card-eb {
 }
 
 .qs-sub-muted {
-    font-size: 11px;
+    font-size: __FS_SUB__px;
     color: alpha(@theme_fg_color, 0.60);
-    padding: 5px 8px;
+    padding: __S4__px __S8__px;
 }
 
 .qs-sub-sep {
     background-color: @borders;
     min-height: 1px;
-    margin: 5px 2px;
+    margin: __S4__px __S2__px;
 }
 
 .qs-wifi-entry {
     background-color: @theme_bg_color;
     color: @theme_fg_color;
     border: 1px solid @theme_selected_bg_color;
-    border-radius: 6px;
-    padding: 5px 8px;
-    font-size: 12px;
+    border-radius: __S6__px;
+    padding: __S5__px __S8__px;
+    font-size: __FS_TITLE__px;
 }
 
 .qs-sub-err {
-    font-size: 11px;
+    font-size: __FS_SUB__px;
     color: #f28b82;
-    padding: 2px 4px;
+    padding: __S2__px __S4__px;
 }
 """
 
@@ -843,18 +847,26 @@ def run_float_watcher():
 
 # --- UI ---
 
-def compute_card_width():
-    """Calcula un ancho estático proporcional al monitor (20 % del ancho lógico, acotado a 320..420 px)."""
+def get_monitor_metrics():
+    """Devuelve (mon_w, mon_h, scale_factor) relativos a la resolución lógica del monitor."""
+    mon_w, mon_h = 1920, 1080
     try:
         disp = Gdk.Display.get_default()
         if disp is not None:
             mon = disp.get_primary_monitor() or disp.get_monitor(0)
             if mon is not None:
                 geo = mon.get_geometry()
-                return max(320, min(420, int(round(geo.width * 0.20))))
+                if geo.width > 0 and geo.height > 0:
+                    mon_w, mon_h = geo.width, geo.height
     except Exception:
         pass
-    return 384
+    # Escala proporcional al alto del monitor respecto a 1080p (sin tope superior para 4K)
+    scale = max(0.74, mon_h / 1080.0)
+    return mon_w, mon_h, scale
+
+
+def _sc(val, scale, minimum=1):
+    return max(minimum, int(round(val * scale)))
 
 
 class FixedWidthBox(Gtk.Box):
@@ -889,6 +901,9 @@ class QuickSettingsWindow(Gtk.Window):
         self._has_mango = has_mango()
         self._tiling_on = not is_tiling_off()
         self._mango_style = read_mango_border()
+        self._mon_w, self._mon_h, self._ui_scale = get_monitor_metrics()
+        self._card_width = max(_sc(384, self._ui_scale), int(round(self._mon_w * 0.20)))
+        self._submenu_max_h = max(140, int(round(self._mon_h * 0.26)))
 
         self._setup_layer_shell()
         self._apply_css()
@@ -921,13 +936,29 @@ class QuickSettingsWindow(Gtk.Window):
         self.connect("destroy", self._on_destroy)
 
     def _apply_css(self):
-        b_px, b_rad, f_col, _, _ = self._mango_style
-        css = (
-            CSS_TEMPLATE
-            .replace("__BORDER_PX__", str(b_px))
-            .replace("__BORDER_RADIUS__", str(b_rad))
-            .replace("__FOCUS_COLOR__", f_col)
-        )
+        s = self._ui_scale
+        repl = {
+            "__S2__": str(_sc(2, s)),
+            "__S4__": str(_sc(4, s)),
+            "__S5__": str(_sc(5, s)),
+            "__S6__": str(_sc(6, s)),
+            "__S7__": str(_sc(7, s)),
+            "__S8__": str(_sc(8, s)),
+            "__S10__": str(_sc(10, s)),
+            "__S11__": str(_sc(11, s)),
+            "__S12__": str(_sc(12, s)),
+            "__S14__": str(_sc(14, s)),
+            "__S28__": str(_sc(28, s)),
+            "__S30__": str(_sc(30, s)),
+            "__S34__": str(_sc(34, s)),
+            "__S44__": str(_sc(44, s)),
+            "__FS_BAT__": f"{max(9.5, 12.5 * s):.1f}",
+            "__FS_TITLE__": f"{max(9.5, 12.0 * s):.1f}",
+            "__FS_SUB__": f"{max(8.5, 10.5 * s):.1f}",
+        }
+        css = CSS_TEMPLATE
+        for k, v in repl.items():
+            css = css.replace(k, v)
         provider = Gtk.CssProvider()
         provider.load_from_data(css.encode("utf-8"))
         Gtk.StyleContext.add_provider_for_screen(
@@ -957,7 +988,7 @@ class QuickSettingsWindow(Gtk.Window):
         card_eb.connect("button-press-event", lambda _w, _e: True)
         outer.pack_start(card_eb, False, False, 0)
 
-        self.card = FixedWidthBox(compute_card_width(), orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.card = FixedWidthBox(self._card_width, orientation=Gtk.Orientation.VERTICAL, spacing=_sc(10, self._ui_scale))
         self.card.get_style_context().add_class("qs-card")
         card_eb.add(self.card)
 
@@ -1000,8 +1031,8 @@ class QuickSettingsWindow(Gtk.Window):
         self.btn_power.connect("clicked", lambda _b: self._toggle_submenu("power"))
         header.pack_start(self.btn_power, False, False, 0)
 
-        self.box_power = self._make_submenu_box()
-        self.card.pack_start(self.box_power, False, False, 0)
+        self.scr_power, self.box_power = self._make_submenu_box()
+        self.card.pack_start(self.scr_power, False, False, 0)
 
         sep1 = Gtk.Box()
         sep1.get_style_context().add_class("qs-section-sep")
@@ -1037,8 +1068,8 @@ class QuickSettingsWindow(Gtk.Window):
         vol_row.pack_start(vol_arrow, False, False, 0)
         sliders_box.pack_start(vol_row, False, False, 0)
 
-        self.box_audio = self._make_submenu_box()
-        sliders_box.pack_start(self.box_audio, False, False, 0)
+        self.scr_audio, self.box_audio = self._make_submenu_box()
+        sliders_box.pack_start(self.scr_audio, False, False, 0)
 
         # Volumen de micrófono
         mic_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
@@ -1066,8 +1097,8 @@ class QuickSettingsWindow(Gtk.Window):
         mic_row.pack_start(mic_arrow, False, False, 0)
         sliders_box.pack_start(mic_row, False, False, 0)
 
-        self.box_mic = self._make_submenu_box()
-        sliders_box.pack_start(self.box_mic, False, False, 0)
+        self.scr_mic, self.box_mic = self._make_submenu_box()
+        sliders_box.pack_start(self.scr_mic, False, False, 0)
 
         # Brillo
         if self._bl_info is not None:
@@ -1116,10 +1147,10 @@ class QuickSettingsWindow(Gtk.Window):
         row1.attach(self.tile_wifi, 0, 0, 1, 1)
         row1.attach(self.tile_bt, 1, 0, 1, 1)
 
-        self.box_wifi = self._make_submenu_box()
-        self.card.pack_start(self.box_wifi, False, False, 0)
-        self.box_bt = self._make_submenu_box()
-        self.card.pack_start(self.box_bt, False, False, 0)
+        self.scr_wifi, self.box_wifi = self._make_submenu_box()
+        self.card.pack_start(self.scr_wifi, False, False, 0)
+        self.scr_bt, self.box_bt = self._make_submenu_box()
+        self.card.pack_start(self.scr_bt, False, False, 0)
 
         # Fila 2: Energía (si existe) + No molestar
         row2 = Gtk.Grid(column_homogeneous=True, column_spacing=10)
@@ -1146,8 +1177,8 @@ class QuickSettingsWindow(Gtk.Window):
         col += 1
 
         if self._profile_info is not None:
-            self.box_profile = self._make_submenu_box()
-            self.card.pack_start(self.box_profile, False, False, 0)
+            self.scr_profile, self.box_profile = self._make_submenu_box()
+            self.card.pack_start(self.scr_profile, False, False, 0)
 
         # Fila 3: Mosaico (mangowc) + Modo Juego (si existen)
         if self._has_mango or (col < 2 and self._has_gamemode) or self._has_gamemode:
@@ -1177,8 +1208,8 @@ class QuickSettingsWindow(Gtk.Window):
             if r3_col > 0:
                 self.card.pack_start(row3, False, False, 0)
             if self._has_mango:
-                self.box_mosaic = self._make_submenu_box()
-                self.card.pack_start(self.box_mosaic, False, False, 0)
+                self.scr_mosaic, self.box_mosaic = self._make_submenu_box()
+                self.card.pack_start(self.scr_mosaic, False, False, 0)
 
         # Lectura instantánea de volumen y micrófono
         vol, muted = get_wp_volume("@DEFAULT_AUDIO_SINK@")
@@ -1194,11 +1225,18 @@ class QuickSettingsWindow(Gtk.Window):
         return btn
 
     def _make_submenu_box(self):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+        scr = Gtk.ScrolledWindow()
+        scr.get_style_context().add_class("qs-submenu-scroll")
+        scr.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scr.set_propagate_natural_height(True)
+        scr.set_max_content_height(self._submenu_max_h)
+        scr.set_no_show_all(True)
+        scr.hide()
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=_sc(3, self._ui_scale))
         box.get_style_context().add_class("qs-submenu")
-        box.set_no_show_all(True)
-        box.hide()
-        return box
+        scr.add(box)
+        return scr, box
 
     def _make_split_tile(self, icon_name, title, subtitle, on_main, on_arrow, submenu_key=None):
         wrap = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
@@ -1451,18 +1489,18 @@ class QuickSettingsWindow(Gtk.Window):
     # --- Submenús inline ---
 
     def _all_submenus(self):
-        boxes = {
-            "power": self.box_power,
-            "audio": self.box_audio,
-            "mic": self.box_mic,
-            "wifi": self.box_wifi,
-            "bt": self.box_bt,
+        subs = {
+            "power": (self.scr_power, self.box_power),
+            "audio": (self.scr_audio, self.box_audio),
+            "mic": (self.scr_mic, self.box_mic),
+            "wifi": (self.scr_wifi, self.box_wifi),
+            "bt": (self.scr_bt, self.box_bt),
         }
         if self._profile_info is not None:
-            boxes["profile"] = self.box_profile
+            subs["profile"] = (self.scr_profile, self.box_profile)
         if self._has_mango:
-            boxes["mosaic"] = self.box_mosaic
-        return boxes
+            subs["mosaic"] = (self.scr_mosaic, self.box_mosaic)
+        return subs
 
     def _clear_box(self, box):
         for child in box.get_children():
@@ -1476,21 +1514,21 @@ class QuickSettingsWindow(Gtk.Window):
             )
 
     def _toggle_submenu(self, name):
-        boxes = self._all_submenus()
+        subs = self._all_submenus()
         if self._active_submenu == name:
-            boxes[name].hide()
+            subs[name][0].hide()
             self._active_submenu = None
             self.btn_power.get_style_context().remove_class("active")
             self._update_submenu_arrows(None)
             return
 
-        for k, b in boxes.items():
+        for k, (scr, _) in subs.items():
             if k != name:
-                b.hide()
+                scr.hide()
 
         self._active_submenu = name
         self._update_submenu_arrows(name)
-        target_box = boxes[name]
+        target_scr, target_box = subs[name]
         if name == "power":
             self.btn_power.get_style_context().add_class("active")
             self._populate_power(target_box)
@@ -1509,9 +1547,9 @@ class QuickSettingsWindow(Gtk.Window):
             elif name == "mosaic":
                 self._populate_mosaic(target_box)
 
-        target_box.set_no_show_all(False)
-        target_box.show_all()
-        target_box.set_no_show_all(True)
+        target_scr.set_no_show_all(False)
+        target_scr.show_all()
+        target_scr.set_no_show_all(True)
 
     def _sub_header(self, box, icon_name, title):
         hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
