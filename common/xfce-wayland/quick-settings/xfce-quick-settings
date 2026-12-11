@@ -245,6 +245,21 @@ window, .qs-card-eb {
     min-height: 1px;
     margin: 5px 2px;
 }
+
+.qs-wifi-entry {
+    background-color: @theme_bg_color;
+    color: @theme_fg_color;
+    border: 1px solid @theme_selected_bg_color;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 12px;
+}
+
+.qs-sub-err {
+    font-size: 11px;
+    color: #f28b82;
+    padding: 2px 4px;
+}
 """
 
 
@@ -491,6 +506,16 @@ def get_wifi_state():
                     ssid = line.split(":", 1)[1].strip()
                     break
     return enabled, ssid
+
+
+def get_saved_wifi_ssids():
+    rc, out, _ = run_cmd(["nmcli", "-t", "-f", "TYPE,NAME", "connection", "show"])
+    saved = set()
+    if rc == 0:
+        for line in out.splitlines():
+            if line.startswith("802-11-wireless:"):
+                saved.add(line.split(":", 1)[1].strip())
+    return saved
 
 
 def list_wifi_networks(rescan=False):
@@ -1614,15 +1639,23 @@ class QuickSettingsWindow(Gtk.Window):
             box.foreach(lambda w: w.show_all())
 
         def worker():
-            nets = list_wifi_networks(rescan=rescan)
-            GLib.idle_add(self._render_wifi, box, nets)
+            wifi_on, ssid = get_wifi_state()
+            nets = list_wifi_networks(rescan=rescan) if wifi_on else []
+            saved = get_saved_wifi_ssids() if wifi_on else set()
+            GLib.idle_add(self._update_wifi_ui, wifi_on, ssid)
+            GLib.idle_add(self._render_wifi, box, nets, wifi_on, saved)
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def _render_wifi(self, box, nets):
+    def _render_wifi(self, box, nets, wifi_on=True, saved=None):
+        saved = saved or set()
         self._clear_box(box)
         self._sub_header(box, "network-wireless-symbolic", "Redes Wi-Fi")
-        if not nets:
+        if not wifi_on:
+            empty = Gtk.Label(label="Wi-Fi desactivado", xalign=0)
+            empty.get_style_context().add_class("qs-sub-muted")
+            box.pack_start(empty, False, False, 0)
+        elif not nets:
             empty = Gtk.Label(label="No hay redes disponibles", xalign=0)
             empty.get_style_context().add_class("qs-sub-muted")
             box.pack_start(empty, False, False, 0)
@@ -1635,19 +1668,20 @@ class QuickSettingsWindow(Gtk.Window):
                     "network-wireless-signal-ok-symbolic" if sig >= 25 else
                     "network-wireless-signal-weak-symbolic"
                 )
-                b = self._sub_button(
-                    ico, n["ssid"], selected=n["active"],
-                    right_icon="object-select-symbolic" if n["active"] else None,
+                right = "object-select-symbolic" if n["active"] else (
+                    "network-wireless-encrypted-symbolic" if (n["security"] and n["ssid"] not in saved) else None
                 )
-                b.connect("clicked", self._on_connect_wifi, n["ssid"], box)
+                b = self._sub_button(ico, n["ssid"], selected=n["active"], right_icon=right)
+                b.connect("clicked", self._on_wifi_row_click, n, saved, box)
                 box.pack_start(b, False, False, 0)
 
         sep = Gtk.Box()
         sep.get_style_context().add_class("qs-sub-sep")
         box.pack_start(sep, False, False, 0)
-        btn_scan = self._sub_button("view-refresh-symbolic", "Escanear de nuevo")
-        btn_scan.connect("clicked", lambda _b: self._populate_wifi(box, rescan=True))
-        box.pack_start(btn_scan, False, False, 0)
+        if wifi_on:
+            btn_scan = self._sub_button("view-refresh-symbolic", "Escanear de nuevo")
+            btn_scan.connect("clicked", lambda _b: self._populate_wifi(box, rescan=True))
+            box.pack_start(btn_scan, False, False, 0)
         if shutil.which("nm-connection-editor"):
             btn_ed = self._sub_button("emblem-system-symbolic", "Configuración de red…")
             btn_ed.connect("clicked", lambda _b: self._launch_and_close(["nm-connection-editor"]))
@@ -1656,15 +1690,70 @@ class QuickSettingsWindow(Gtk.Window):
             box.foreach(lambda w: w.show_all())
         return False
 
-    def _on_connect_wifi(self, _btn, ssid, box):
+    def _on_wifi_row_click(self, _btn, net, saved, box):
+        if net["active"]:
+            return
+        ssid = net["ssid"]
+        if net["security"] and ssid not in saved:
+            self._show_wifi_password_prompt(box, ssid)
+            return
+        self._connect_wifi(ssid, None, box)
+
+    def _show_wifi_password_prompt(self, box, ssid, err_msg=None):
+        self._clear_box(box)
+        self._sub_header(box, "network-wireless-encrypted-symbolic", f"Conectar a {ssid}")
+
+        entry = Gtk.Entry()
+        entry.get_style_context().add_class("qs-wifi-entry")
+        entry.set_visibility(False)
+        entry.set_placeholder_text("Contraseña de red")
+        entry.set_icon_from_icon_name(Gtk.EntryIconPosition.SECONDARY, "view-reveal-symbolic")
+        entry.connect(
+            "icon-press",
+            lambda e, _p, _ev: e.set_visibility(not e.get_visibility()),
+        )
+        box.pack_start(entry, False, False, 4)
+
+        if err_msg:
+            elbl = Gtk.Label(label=err_msg, xalign=0)
+            elbl.set_line_wrap(True)
+            elbl.get_style_context().add_class("qs-sub-err")
+            box.pack_start(elbl, False, False, 0)
+
+        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        btn_cancel = self._sub_button(None, "Cancelar")
+        btn_cancel.connect("clicked", lambda _b: self._populate_wifi(box, rescan=False))
+        btn_ok = self._sub_button(None, "Conectar", selected=True)
+        btn_ok.connect("clicked", lambda _b: self._connect_wifi(ssid, entry.get_text(), box))
+        entry.connect("activate", lambda _e: self._connect_wifi(ssid, entry.get_text(), box))
+
+        actions.pack_start(btn_cancel, True, True, 0)
+        actions.pack_start(btn_ok, True, True, 0)
+        box.pack_start(actions, False, False, 2)
+
+        if box.get_visible():
+            box.foreach(lambda w: w.show_all())
+        entry.grab_focus()
+
+    def _connect_wifi(self, ssid, password, box):
         self.lbl_wifi_sub.set_text("Conectando…")
 
         def worker():
-            run_cmd(["nmcli", "dev", "wifi", "connect", ssid], timeout=15)
+            cmd = ["nmcli", "dev", "wifi", "connect", ssid]
+            if password:
+                cmd += ["password", password]
+            rc, _out, err = run_cmd(cmd, timeout=20)
             wifi_on, cur = get_wifi_state()
             GLib.idle_add(self._update_wifi_ui, wifi_on, cur)
-            nets = list_wifi_networks(rescan=False)
-            GLib.idle_add(self._render_wifi, box, nets)
+            if rc != 0 and password is not None:
+                msg = "No se pudo conectar (revisa la contraseña)"
+                if err:
+                    msg = f"Error: {err.splitlines()[0][:60]}"
+                GLib.idle_add(self._show_wifi_password_prompt, box, ssid, msg)
+                return
+            nets = list_wifi_networks(rescan=False) if wifi_on else []
+            saved = get_saved_wifi_ssids() if wifi_on else set()
+            GLib.idle_add(self._render_wifi, box, nets, wifi_on, saved)
 
         threading.Thread(target=worker, daemon=True).start()
 
