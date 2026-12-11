@@ -21,7 +21,8 @@ right, then down, **following the focus** — on a compositor as light as labwc 
   following the focus; about 95 MB plus ~25 MB of the daemon, and a split set after the window is mapped.
 - **mangowc** (dwl-based, wlroots 0.20 + scenefx): **dwindle built in** (the focused window splits along its longer
   side), and **scroller, tile, monocle, grid…** per tag, switchable with a key; about 100 MB, like sway. Its effects
-  (blur, shadows, rounded corners, animations) come from scenefx and cost only when on: **all off here**.
+  (blur, shadows, animations) come from scenefx and cost only when on: all off here except `10 px` rounded corners
+  (`border_radius=10`, `group_bar_decorate_corner_radius=10`).
 - swayfx: sway with the same scenefx effects; with them off it draws like sway. Hyprland and COSMIC are not in Void.
 
 Void: `mangowc` 0.18.3 (pulls `scenefx` and `cJSON`; `wlroots0.20` was already there). Xwayland is built in, as in

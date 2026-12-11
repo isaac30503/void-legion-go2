@@ -77,6 +77,7 @@ is hidden (the power plugin is in the panel); its own power-button action is "no
 | `#XfcePanelWindow.panel-2 button { border-radius: 12px; margin: 2px }` | its buttons' highlight, concentric with the panel |
 | `#XfcePanelWindow.panel-1 button`, `.panel-3 button` (`6px`, `margin: 2px 1px`, `:hover` `0.095`, active/checked/`active_group` `0.122`) | rounded hover/active highlights on the top bar and centered clock, with slightly higher contrast than Orchis's 8%/10% over solid black |
 | `#XfcePanelWindow.panel-1 #pager-20 button` / `:checked` / `:checked label` | the active workspace as a white circle with a black number |
+| `#XfcePanelWindow.panel-1 #docklike-plugin button` | `22×22 px` rounded-square buttons (`border: 2px solid transparent` + `background-clip: padding-box` + `border-radius: 8px`) matching `panel-1`'s `6 px` inner radius without clipping Docklike's edge indicator dots |
 | `#power-manager-plugin-19 label` | battery in the clock's font (JetBrainsMono NFM Blocks, bold, 10 pt) |
 | `#panel_window { background-color: #000000 }` + `#panel_window label` | the black bar of `xfce4-screensaver`'s unlock screen, like the login screen's |
 

@@ -55,6 +55,19 @@
     color: #000000;
 }
 
+/* Docklike (top panel): 22x22 px rounded-square buttons matching panel-1 (6 px inner radius).
+   Uses a 2 px transparent border + background-clip instead of vertical margin, because
+   margin: 2px clips Docklike's edge-hugging indicator dots (drawn at 0..1.95 px from the edge). */
+#XfcePanelWindow.panel-1 #docklike-plugin button {
+    min-width: 22px;
+    min-height: 22px;
+    padding: 0;
+    margin: 0 1px;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background-clip: padding-box;
+}
+
 /* Top bar of xfce4-screensaver's unlock screen (after suspending or
    locking): it imitates the greeter (#panel_window) and runs as the user, so it reads this
    file, not lightdm's. Solid black like panel-1 and like the greeter. */
