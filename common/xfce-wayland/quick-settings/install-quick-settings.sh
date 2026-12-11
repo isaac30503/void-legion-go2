@@ -42,21 +42,25 @@ for p in gtk-layer-shell python3-gobject ddcutil xfce4-panel-devel gtk+3-devel g
     xbps-query "$p" >/dev/null 2>&1 || pkgs="$pkgs $p"
 done
 if [ -n "$pkgs" ]; then
+    # Full sync+update (-Su) avoids partial-upgrade mismatches (e.g. dbus-libs vs dbus) on Void.
     # shellcheck disable=SC2086
-    xbps-install -Sy $pkgs
+    xbps-install -Suy $pkgs
 fi
 
 # 2. User popup script
 install -d -o "$U" -g "$U" "$H/.local/bin"
 install -m 755 -o "$U" -g "$U" "$D/xfce-quick-settings" "$BIN"
 
-# 3. Native xfce4-panel plugin (built in a temp dir to keep the repo tree clean)
+# 3. Native xfce4-panel plugin (compiled directly with gcc — no make dependency needed)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
-cp "$D/quick-settings-plugin.c" "$D/quick-settings.desktop" "$D/Makefile" "$TMP/"
-make -C "$TMP"
+# shellcheck disable=SC2046
+gcc -O2 -Wall -Wextra -fPIC -shared \
+    $(pkg-config --cflags libxfce4panel-2.0 gtk+-3.0 gio-2.0) \
+    -o "$TMP/libquicksettings.so" "$D/quick-settings-plugin.c" \
+    $(pkg-config --libs libxfce4panel-2.0 gtk+-3.0 gio-2.0) -lm
 install -Dm755 "$TMP/libquicksettings.so" "$SO"
-install -Dm644 "$TMP/quick-settings.desktop" "$DESK"
+install -Dm644 "$D/quick-settings.desktop" "$DESK"
 
 # 4. External monitor brightness (DDC/CI via i2c-dev, group video)
 printf 'i2c-dev\n' > "$MOD"
