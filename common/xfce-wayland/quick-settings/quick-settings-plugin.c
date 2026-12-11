@@ -30,10 +30,13 @@ typedef struct {
     guint sub_upower;
     guint sub_nm;
     guint sub_bt;
+    guint sub_dbus_owner;
 
     GPid pactl_pid;
     GIOChannel *pactl_ch;
     guint pactl_watch;
+    GFileMonitor *pulse_mon;
+    guint pactl_retry_id;
     GFileMonitor *sock_mon;
     char *sock_path;
     guint vol_debounce_id;
@@ -112,10 +115,36 @@ static void schedule_volume_update(QSPlugin *qs) {
     qs->vol_debounce_id = g_timeout_add(80, update_volume_cb, qs);
 }
 
+static void start_pactl_watch(QSPlugin *qs);
+
+static gboolean retry_pactl_cb(gpointer data) {
+    QSPlugin *qs = (QSPlugin *)data;
+    qs->pactl_retry_id = 0;
+    if (qs->pactl_watch == 0) {
+        start_pactl_watch(qs);
+    }
+    return G_SOURCE_REMOVE;
+}
+
+static void schedule_pactl_retry(QSPlugin *qs) {
+    if (qs->pactl_watch == 0 && qs->pactl_retry_id == 0) {
+        qs->pactl_retry_id = g_timeout_add_seconds(1, retry_pactl_cb, qs);
+    }
+}
+
 static gboolean on_pactl_line(GIOChannel *source, GIOCondition cond, gpointer data) {
     QSPlugin *qs = (QSPlugin *)data;
     if (cond & (G_IO_HUP | G_IO_ERR | G_IO_NVAL)) {
         qs->pactl_watch = 0;
+        if (qs->pactl_ch) {
+            g_io_channel_unref(qs->pactl_ch);
+            qs->pactl_ch = NULL;
+        }
+        if (qs->pactl_pid > 0) {
+            g_spawn_close_pid(qs->pactl_pid);
+            qs->pactl_pid = 0;
+        }
+        schedule_pactl_retry(qs);
         return G_SOURCE_REMOVE;
     }
     gchar *line = NULL;
@@ -130,6 +159,21 @@ static gboolean on_pactl_line(GIOChannel *source, GIOCondition cond, gpointer da
 }
 
 static void start_pactl_watch(QSPlugin *qs) {
+    if (qs->pactl_watch != 0)
+        return;
+
+    /* Esperar a que pipewire-pulse haya creado su socket antes de lanzar pactl subscribe */
+    const char *rdir = g_get_user_runtime_dir();
+    if (rdir && *rdir) {
+        char *psock = g_build_filename(rdir, "pulse", "native", NULL);
+        gboolean ready = g_file_test(psock, G_FILE_TEST_EXISTS);
+        g_free(psock);
+        if (!ready) {
+            schedule_pactl_retry(qs);
+            return;
+        }
+    }
+
     const char *const argv[] = {"pactl", "subscribe", NULL};
     gint out_fd = -1;
     if (g_spawn_async_with_pipes(NULL, (gchar **)argv, NULL,
@@ -140,6 +184,21 @@ static void start_pactl_watch(QSPlugin *qs) {
         g_io_channel_set_flags(qs->pactl_ch, G_IO_FLAG_NONBLOCK, NULL);
         qs->pactl_watch = g_io_add_watch(qs->pactl_ch, G_IO_IN | G_IO_HUP | G_IO_ERR,
                                          on_pactl_line, qs);
+        schedule_volume_update(qs);
+    } else {
+        schedule_pactl_retry(qs);
+    }
+}
+
+static void on_pulse_dir_changed(GFileMonitor *mon, GFile *file, GFile *other,
+                                 GFileMonitorEvent ev, gpointer data) {
+    (void)mon; (void)file; (void)other;
+    if (ev == G_FILE_MONITOR_EVENT_CREATED) {
+        QSPlugin *qs = (QSPlugin *)data;
+        if (qs->pactl_watch == 0)
+            start_pactl_watch(qs);
+        else
+            schedule_volume_update(qs);
     }
 }
 
@@ -298,7 +357,6 @@ static gboolean update_bt_cb(gpointer data) {
         500, NULL, NULL);
 
     gboolean powered = FALSE;
-    gboolean any_connected = FALSE;
     if (res) {
         GVariant *objs = g_variant_get_child_value(res, 0);
         GVariantIter iter;
@@ -315,15 +373,6 @@ static gboolean update_bt_cb(gpointer data) {
                 }
                 g_variant_unref(ad);
             }
-            GVariant *dev = g_variant_lookup_value(ifaces, "org.bluez.Device1", G_VARIANT_TYPE("a{sv}"));
-            if (dev) {
-                GVariant *vc = g_variant_lookup_value(dev, "Connected", G_VARIANT_TYPE_BOOLEAN);
-                if (vc) {
-                    if (g_variant_get_boolean(vc)) any_connected = TRUE;
-                    g_variant_unref(vc);
-                }
-                g_variant_unref(dev);
-            }
             g_variant_unref(ifaces);
         }
         g_variant_unref(objs);
@@ -332,7 +381,7 @@ static gboolean update_bt_cb(gpointer data) {
 
     if (powered) {
         gtk_image_set_from_icon_name(GTK_IMAGE(qs->ico_bt), "bluetooth-active-symbolic", GTK_ICON_SIZE_MENU);
-        gtk_widget_set_opacity(qs->ico_bt, any_connected ? 1.0 : 0.65);
+        gtk_widget_set_opacity(qs->ico_bt, 1.0);
         gtk_widget_show(qs->ico_bt);
     } else {
         gtk_widget_hide(qs->ico_bt);
@@ -348,6 +397,24 @@ static void on_bt_signal(GDBusConnection *conn, const gchar *sender,
     if (qs->bt_debounce_id)
         g_source_remove(qs->bt_debounce_id);
     qs->bt_debounce_id = g_timeout_add(120, update_bt_cb, qs);
+}
+
+static void on_dbus_owner_changed(GDBusConnection *conn, const gchar *sender,
+                                  const gchar *path, const gchar *iface,
+                                  const gchar *sig, GVariant *params, gpointer data) {
+    (void)conn; (void)sender; (void)path; (void)iface; (void)sig;
+    const gchar *name = NULL, *old_o = NULL, *new_o = NULL;
+    g_variant_get(params, "(&s&s&s)", &name, &old_o, &new_o);
+    if (!name || !new_o || !*new_o)
+        return;
+    QSPlugin *qs = (QSPlugin *)data;
+    if (g_strcmp0(name, "org.bluez") == 0) {
+        on_bt_signal(NULL, NULL, NULL, NULL, NULL, NULL, qs);
+    } else if (g_strcmp0(name, "org.freedesktop.NetworkManager") == 0) {
+        on_nm_signal(NULL, NULL, NULL, NULL, NULL, NULL, qs);
+    } else if (g_strcmp0(name, "org.freedesktop.UPower") == 0) {
+        update_battery(qs);
+    }
 }
 
 static void sync_open_state(QSPlugin *qs) {
@@ -421,16 +488,22 @@ static void on_free_data(XfcePanelPlugin *plugin, gpointer data) {
     if (qs->vol_debounce_id) g_source_remove(qs->vol_debounce_id);
     if (qs->nm_debounce_id) g_source_remove(qs->nm_debounce_id);
     if (qs->bt_debounce_id) g_source_remove(qs->bt_debounce_id);
+    if (qs->pactl_retry_id) g_source_remove(qs->pactl_retry_id);
 
     if (qs->sys_bus) {
         if (qs->sub_upower) g_dbus_connection_signal_unsubscribe(qs->sys_bus, qs->sub_upower);
         if (qs->sub_nm) g_dbus_connection_signal_unsubscribe(qs->sys_bus, qs->sub_nm);
         if (qs->sub_bt) g_dbus_connection_signal_unsubscribe(qs->sys_bus, qs->sub_bt);
+        if (qs->sub_dbus_owner) g_dbus_connection_signal_unsubscribe(qs->sys_bus, qs->sub_dbus_owner);
         g_object_unref(qs->sys_bus);
     }
 
     if (qs->pactl_watch) g_source_remove(qs->pactl_watch);
     if (qs->pactl_ch) g_io_channel_unref(qs->pactl_ch);
+    if (qs->pulse_mon) {
+        g_file_monitor_cancel(qs->pulse_mon);
+        g_object_unref(qs->pulse_mon);
+    }
     if (qs->sock_mon) {
         g_file_monitor_cancel(qs->sock_mon);
         g_object_unref(qs->sock_mon);
@@ -509,6 +582,11 @@ static void qs_construct(XfcePanelPlugin *plugin) {
             qs->sys_bus, "org.bluez", "org.freedesktop.DBus.Properties",
             "PropertiesChanged", NULL,
             NULL, G_DBUS_SIGNAL_FLAGS_NONE, on_bt_signal, qs, NULL);
+
+        qs->sub_dbus_owner = g_dbus_connection_signal_subscribe(
+            qs->sys_bus, "org.freedesktop.DBus", "org.freedesktop.DBus",
+            "NameOwnerChanged", "/org/freedesktop/DBus",
+            NULL, G_DBUS_SIGNAL_FLAGS_NONE, on_dbus_owner_changed, qs, NULL);
     }
 
     update_battery(qs);
@@ -517,9 +595,17 @@ static void qs_construct(XfcePanelPlugin *plugin) {
     update_volume_cb(qs);
     start_pactl_watch(qs);
 
-    /* Resaltado :checked mientras xfce-quick-settings esté abierto (inotify sobre el socket) */
+    /* Vigilar el socket de pipewire-pulse por si arranca después del panel o se reinicia */
     const char *rdir = g_get_user_runtime_dir();
     if (rdir && *rdir) {
+        char *psock = g_build_filename(rdir, "pulse", "native", NULL);
+        GFile *pf = g_file_new_for_path(psock);
+        qs->pulse_mon = g_file_monitor_file(pf, G_FILE_MONITOR_NONE, NULL, NULL);
+        if (qs->pulse_mon)
+            g_signal_connect(qs->pulse_mon, "changed", G_CALLBACK(on_pulse_dir_changed), qs);
+        g_object_unref(pf);
+        g_free(psock);
+
         qs->sock_path = g_build_filename(rdir, "xfce-quick-settings.sock", NULL);
         GFile *sf = g_file_new_for_path(qs->sock_path);
         qs->sock_mon = g_file_monitor_file(sf, G_FILE_MONITOR_NONE, NULL, NULL);
