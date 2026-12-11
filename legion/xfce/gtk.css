@@ -55,14 +55,15 @@
     color: #000000;
 }
 
-/* Docklike (top panel): 22x22 px rounded-square buttons matching panel-1 (6 px inner radius).
-   Uses a 2 px transparent border + background-clip instead of vertical margin, because
-   margin: 2px clips Docklike's edge-hugging indicator dots (drawn at 0..1.95 px from the edge). */
+/* Docklike (top panel): 22x22 px rounded-square buttons matching panel-1 (6 px uniform inner radius).
+   Uses a uniform 2 px transparent border + background-clip (keeps indicator dots unclipped and
+   inner corners perfectly circular: 8 - 2 = 6 px on both axes) with negative horizontal margin
+   (-1 px) to tighten icon spacing without distorting the square shape. */
 #XfcePanelWindow.panel-1 #docklike-plugin button {
     min-width: 22px;
     min-height: 22px;
     padding: 0;
-    margin: 0 1px;
+    margin: 0 -1px;
     border: 2px solid transparent;
     border-radius: 8px;
     background-clip: padding-box;
