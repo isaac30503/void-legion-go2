@@ -277,13 +277,15 @@ crashed the session and was removed.
   without a border as in labwc: checked, y=712–1072 with the usual 8 px gap.
 - **The screen-share chooser** (Legion): sharing works in mango (Vesktop, 2026-10-23); it floats on top without a
   border, so focus does not light it up (the user's choice).
-- **External monitor on session start and after s2idle suspend (`~/.local/bin/mango-wake`)** (Legion, 2026-12-09):
-  both session start and resuming from `s2idle` with the USB-C dock can leave `card0-DP-1` as
-  `connected`/`enabled`/`dpms=On` while the HDMI monitor gets no signal until replugged. `mango-wake` (started by
-  `exec_once`) cycles `mmsg dispatch sleep_monitor,<out>` followed by `wakeup_monitor,<out>` on every active external
-  DRM connector once on startup and again on every elogind `PrepareForSleep(false)` system D-Bus signal, restoring the
-  signal in ~2 s without moving windows or touching display profiles (log in `~/.local/state/mango-wake.log`; no-op
-  when no external monitor is connected).
+- **External monitor on session start, after s2idle suspend, and on DPMS wake (`~/.local/bin/mango-wake`)** (Legion,
+  2026-12-09; DPMS watch 2026-12-14): session start, resuming from `s2idle`, and waking from idle DPMS blanking
+  (`xfce4-power-manager`) with the USB-C dock can fail DP link training (`amdgpu: [drm] enabling link 1 failed: 15`),
+  leaving `card0-DP-1` as `connected`/`enabled`/`dpms=On` while the HDMI monitor gets no signal until replugged.
+  `mango-wake` (started by `exec_once`) cycles `mmsg dispatch sleep_monitor,<out>` followed by `wakeup_monitor,<out>`
+  on every active external DRM connector once on startup, on every elogind `PrepareForSleep(false)` system D-Bus
+  signal, and on every external `zwlr_output_power_manager_v1` Off→On transition (with an anti-loop guard), restoring
+  the signal in ~2 s without moving windows or touching display profiles (`Super+Shift+D` runs `mango-wake --now` on
+  demand; log in `~/.local/state/mango-wake.log`; no-op when no external monitor is connected).
 
 ## Remove
 

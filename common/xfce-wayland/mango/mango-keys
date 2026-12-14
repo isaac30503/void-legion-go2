@@ -84,6 +84,7 @@ ACTIONS = [
     (r"spawn,blueman-manager", PROGRAMS, _("Bluetooth")),
     (r"spawn,xfce4-display-settings --minimal", PROGRAMS, _("Displays, quick")),
     (r"spawn,xfce4-display-settings", PROGRAMS, _("Displays")),
+    (r"spawn_shell,.*mango-wake", PROGRAMS, _("Wake external monitor")),
     (r"spawn,xfce4-power-manager-settings", PROGRAMS, _("Power")),
     (r"spawn,xfce4-popup-clipman", PROGRAMS, _("Clipboard history (Clipman)")),
     (r"spawn,nm-connection-editor", PROGRAMS, _("Network connections")),

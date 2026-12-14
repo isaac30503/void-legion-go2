@@ -1,85 +1,340 @@
-#!/bin/sh
-# mango-wake — in "Xfce (mango)", wakes external monitors on session start and after s2idle suspend (2026-12-09).
+#!/usr/bin/python3 -I
+# mango-wake — in "Xfce (mango)", wakes external monitors on session start, after s2idle suspend, and on
+# DPMS Off->On wake (2026-12-09; DPMS watch added 2026-12-14).
 # Installed in ~/.local/bin/mango-wake by common/xfce-wayland/install-xfce-mango.sh; docs/5-desktop/5-mango.md.
-# Why: on the Legion Go 2 (amdgpu + USB-C dock DP-to-HDMI), both session start and resuming from s2idle can leave
-# card0-DP-1 as connected/enabled/dpms=On while the external monitor gets no signal until the link is renegotiated.
+# Why: on the Legion Go 2 (amdgpu + USB-C dock DP-to-HDMI), session start, s2idle resume, and DPMS wake
+# (xfce4-power-manager idle blanking) can fail DP link training ("amdgpu: [drm] enabling link 1 failed: 15")
+# leaving card0-DP-1 as connected/enabled/dpms=On with no signal until the link is renegotiated.
 # Cycling DPMS via mango's native sleep_monitor/wakeup_monitor restores the signal in ~2 s without
 # moving windows or touching display profiles.
-# EVENT-DRIVEN: listens on the system D-Bus for elogind's PrepareForSleep(false) signal via dbus-monitor
-# (filtered in dbus-daemon; 0 % CPU idle, no polling, no sleeps). With no active external connector it
-# does nothing. Pass --now to run one cycle immediately.
+# EVENT-DRIVEN (0 % CPU idle, no polling, no sleeps, no extra packages): a single select() waits on
+#   1. dbus-monitor --system filtered in dbus-daemon for elogind's PrepareForSleep(false) signal;
+#   2. mango's Wayland socket (zwlr_output_power_manager_v1 + wl_output v4) for external outputs
+#      transitioning from DPMS Off (0) to On (1), with a per-output guard so our own cycle does not loop.
+# Pass --now to run one cycle immediately (also bound to Super+Shift+D).
 # Log: ~/.local/state/mango-wake.log (redone every session).
-set -eu
+import fcntl
+import glob
+import os
+import select
+import signal
+import socket
+import struct
+import subprocess
+import sys
+import time
 
-LOG="${XDG_STATE_HOME:-$HOME/.local/state}/mango-wake.log"
-mkdir -p "$(dirname "$LOG")"
+LOG = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "mango-wake.log")
+LOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "mango-wake.lock")
+INTERNAL_PREFIXES = ("eDP-", "LVDS-", "DSI-", "Writeback-")
 
-note() {
-    printf '%s %s\n' "$(date +%H:%M:%S)" "$1" >> "$LOG"
-}
 
-wake_external() {
-    reason=${1:-wake}
-    found=0
-    for path in /sys/class/drm/card*-*; do
-        [ -r "$path/status" ] && [ -r "$path/enabled" ] || continue
-        base=${path##*/}
-        name=${base#*-}
-        case "$name" in
-            eDP-*|LVDS-*|DSI-*|Writeback-*) continue ;;
-        esac
-        [ "$(cat "$path/status" 2>/dev/null)" = "connected" ] || continue
-        [ "$(cat "$path/enabled" 2>/dev/null)" = "enabled" ] || continue
-        found=1
-        if mmsg dispatch "sleep_monitor,$name" >/dev/null 2>&1 \
-           && mmsg dispatch "wakeup_monitor,$name" >/dev/null 2>&1; then
-            note "$reason: cycled $name (sleep_monitor/wakeup_monitor)"
-        else
-            note "$reason: failed to cycle $name"
-        fi
-    done
-    [ "$found" -eq 1 ] || note "$reason: no active external monitor"
-}
+def note(msg):
+    os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    with open(LOG, "a") as f:
+        f.write(f"{time.strftime('%H:%M:%S')} {msg}\n")
 
-if [ "${1:-}" = "--now" ]; then
-    wake_external now
-    exit 0
-fi
 
-# Single instance per user session.
-LOCK="${XDG_RUNTIME_DIR:-/tmp}/mango-wake.lock"
-exec 9>"$LOCK"
-flock -n 9 || exit 0
+def _read(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
 
-: > "$LOG"
-note "watching PrepareForSleep"
-wake_external start
 
-FIFO="${XDG_RUNTIME_DIR:-/tmp}/mango-wake.$$.fifo"
-rm -f "$FIFO"
-mkfifo -m 600 "$FIFO"
+def active_external_drm():
+    out = []
+    for path in sorted(glob.glob("/sys/class/drm/card*-*")):
+        name = os.path.basename(path).split("-", 1)[1]
+        if name.startswith(INTERNAL_PREFIXES):
+            continue
+        if _read(os.path.join(path, "status")) == "connected" and _read(os.path.join(path, "enabled")) == "enabled":
+            out.append(name)
+    return out
 
-dbus-monitor --system \
-    "type='signal',interface='org.freedesktop.login1.Manager',member='PrepareForSleep'" \
-    >"$FIFO" 2>/dev/null &
-MON_PID=$!
 
-cleanup() {
-    kill "$MON_PID" 2>/dev/null || true
-    rm -f "$FIFO"
-}
-trap cleanup EXIT INT TERM HUP
+def cycle_output(name, reason):
+    r1 = subprocess.run(["mmsg", "dispatch", f"sleep_monitor,{name}"], capture_output=True)
+    r2 = subprocess.run(["mmsg", "dispatch", f"wakeup_monitor,{name}"], capture_output=True)
+    if r1.returncode == 0 and r2.returncode == 0:
+        note(f"{reason}: cycled {name} (sleep_monitor/wakeup_monitor)")
+        return True
+    note(f"{reason}: failed to cycle {name}")
+    return False
 
-seen=0
-while IFS= read -r line; do
-    case "$line" in
-        *member=PrepareForSleep*) seen=1 ;;
-        *"boolean false"*)
-            if [ "$seen" -eq 1 ]; then
-                seen=0
-                wake_external wake
-            fi
-            ;;
-        *"boolean true"*) seen=0 ;;
-    esac
-done < "$FIFO"
+
+class WaylandPowerWatcher:
+    """Minimal Wayland wire-protocol client for zwlr_output_power_manager_v1 + wl_output v4."""
+
+    def __init__(self, on_external_dpms_on):
+        self.on_external_dpms_on = on_external_dpms_on
+        self.sock = None
+        self.buf = b""
+        self.next_id = 3
+        self.mgr_id = None
+        self.global_to_out = {}   # wl_registry global name -> wl_output object id
+        self.out_to_name = {}     # wl_output object id -> connector name (e.g. "DP-1")
+        self.out_to_pwr = {}      # wl_output object id -> zwlr_output_power_v1 object id
+        self.pwr_to_out = {}      # zwlr_output_power_v1 object id -> wl_output object id
+        self.power_mode = {}      # connector name -> last mode (0=off, 1=on)
+        self.self_cycling = set() # connector names currently cycled by us (anti-loop guard)
+
+    def _alloc(self):
+        oid = self.next_id
+        self.next_id += 1
+        return oid
+
+    def _send(self, obj_id, opcode, payload=b""):
+        size = 8 + len(payload)
+        self.sock.sendall(struct.pack("II", obj_id, (size << 16) | opcode) + payload)
+
+    @staticmethod
+    def _pack_str(s):
+        b = s.encode("utf-8") + b"\x00"
+        pad = (-len(b)) & 3
+        return struct.pack("I", len(b)) + b + (b"\x00" * pad)
+
+    def _bind(self, gname, iface, ver):
+        oid = self._alloc()
+        payload = struct.pack("I", gname) + self._pack_str(iface) + struct.pack("II", ver, oid)
+        self._send(2, 0, payload)  # wl_registry.bind
+        return oid
+
+    def _watch_output_power(self, out_id):
+        if self.mgr_id is None or out_id in self.out_to_pwr:
+            return
+        pwr_id = self._alloc()
+        self._send(self.mgr_id, 0, struct.pack("II", pwr_id, out_id))  # get_output_power
+        self.out_to_pwr[out_id] = pwr_id
+        self.pwr_to_out[pwr_id] = out_id
+
+    def connect(self):
+        wdisp = os.environ.get("WAYLAND_DISPLAY")
+        rdir = os.environ.get("XDG_RUNTIME_DIR")
+        if not wdisp or not rdir:
+            return False
+        path = wdisp if os.path.isabs(wdisp) else os.path.join(rdir, wdisp)
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.connect(path)
+        self.sock = s
+        # wl_display(1).get_registry(opcode=1, new_id=2) + initial roundtrips so names and initial modes are populated.
+        self._send(1, 1, struct.pack("I", 2))
+        self._roundtrip()
+        self._roundtrip()
+        return True
+
+    def _roundtrip(self):
+        cb = self._alloc()
+        self._send(1, 0, struct.pack("I", cb))  # wl_display.sync
+        self._sync_done = False
+        self._sync_cb = cb
+        while not self._sync_done:
+            if not self.handle_readable():
+                break
+
+    def mark_self_cycle(self, name):
+        if name in self.power_mode:
+            self.self_cycling.add(name)
+
+    def clear_self_cycle(self, name):
+        self.self_cycling.discard(name)
+
+    def handle_readable(self):
+        data = self.sock.recv(4096)
+        if not data:
+            return False
+        self.buf += data
+        while len(self.buf) >= 8:
+            obj, hdr = struct.unpack_from("II", self.buf, 0)
+            size, op = hdr >> 16, hdr & 0xFFFF
+            if size < 8 or len(self.buf) < size:
+                break
+            payload = self.buf[8:size]
+            self.buf = self.buf[size:]
+            self._dispatch(obj, op, payload)
+        return True
+
+    def _dispatch(self, obj, op, payload):
+        if getattr(self, "_sync_cb", None) == obj and op == 0:  # wl_callback.done
+            self._sync_done = True
+            self._sync_cb = None
+            return
+        if obj == 2 and op == 0:  # wl_registry.global
+            gname, slen = struct.unpack_from("II", payload, 0)
+            iface = payload[8:8 + slen - 1].decode("utf-8", errors="replace")
+            ver = struct.unpack_from("I", payload, 8 + ((slen + 3) & ~3))[0]
+            if iface == "zwlr_output_power_manager_v1" and self.mgr_id is None:
+                self.mgr_id = self._bind(gname, iface, 1)
+                for out_id in list(self.global_to_out.values()):
+                    self._watch_output_power(out_id)
+            elif iface == "wl_output":
+                out_id = self._bind(gname, iface, min(ver, 4))
+                self.global_to_out[gname] = out_id
+                self._watch_output_power(out_id)
+        elif obj == 2 and op == 1:  # wl_registry.global_remove
+            (gname,) = struct.unpack_from("I", payload, 0)
+            out_id = self.global_to_out.pop(gname, None)
+            if out_id is not None:
+                name = self.out_to_name.pop(out_id, None)
+                if name:
+                    self.power_mode.pop(name, None)
+                    self.self_cycling.discard(name)
+                pwr_id = self.out_to_pwr.pop(out_id, None)
+                if pwr_id is not None:
+                    self.pwr_to_out.pop(pwr_id, None)
+                    try:
+                        self._send(pwr_id, 1)  # zwlr_output_power_v1.destroy
+                    except OSError:
+                        pass
+        elif obj in self.out_to_pwr and op == 4:  # wl_output.name (v4)
+            (slen,) = struct.unpack_from("I", payload, 0)
+            self.out_to_name[obj] = payload[4:4 + slen - 1].decode("utf-8", errors="replace")
+        elif obj in self.pwr_to_out and op == 0:  # zwlr_output_power_v1.mode
+            (mode,) = struct.unpack_from("I", payload, 0)
+            out_id = self.pwr_to_out[obj]
+            name = self.out_to_name.get(out_id)
+            if not name or name.startswith(INTERNAL_PREFIXES):
+                return
+            prev = self.power_mode.get(name)
+            self.power_mode[name] = mode
+            if prev == 0 and mode == 1:
+                if name in self.self_cycling:
+                    self.self_cycling.discard(name)
+                else:
+                    self.on_external_dpms_on(name)
+
+
+def wake_all(reason, watcher=None):
+    outputs = active_external_drm()
+    if not outputs:
+        note(f"{reason}: no active external monitor")
+        return
+    for name in outputs:
+        if watcher is not None:
+            watcher.mark_self_cycle(name)
+        if not cycle_output(name, reason) and watcher is not None:
+            watcher.clear_self_cycle(name)
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--now":
+        try:
+            with open(LOCK) as f:
+                pid = int(f.read().strip())
+            os.kill(pid, signal.SIGUSR1)
+            return 0
+        except (OSError, ValueError):
+            wake_all("now")
+            return 0
+
+    lock_f = open(LOCK, "a+")
+    try:
+        fcntl.flock(lock_f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return 0
+    lock_f.seek(0)
+    lock_f.truncate()
+    lock_f.write(f"{os.getpid()}\n")
+    lock_f.flush()
+
+    os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    with open(LOG, "w"):
+        pass
+
+    watcher = None
+
+    def on_dpms_on(name):
+        watcher.mark_self_cycle(name)
+        if not cycle_output(name, "dpms"):
+            watcher.clear_self_cycle(name)
+
+    wl = WaylandPowerWatcher(on_dpms_on)
+    try:
+        if wl.connect():
+            watcher = wl
+    except OSError as e:
+        note(f"wayland power watch unavailable: {e}")
+
+    dbus_proc = subprocess.Popen(
+        ["dbus-monitor", "--system",
+         "type='signal',interface='org.freedesktop.login1.Manager',member='PrepareForSleep'"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+
+    stop = False
+    manual_wake = False
+
+    def handle_sig(_signum, _frame):
+        nonlocal stop
+        stop = True
+
+    def handle_usr1(_signum, _frame):
+        nonlocal manual_wake
+        manual_wake = True
+
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, handle_sig)
+    signal.signal(signal.SIGUSR1, handle_usr1)
+
+    note("watching PrepareForSleep" + (" + DPMS" if watcher else ""))
+    wake_all("start", watcher)
+
+    dbus_fd = dbus_proc.stdout.fileno()
+    os.set_blocking(dbus_fd, False)
+    dbus_buf = b""
+    seen_sleep_sig = False
+
+    try:
+        while not stop:
+            if manual_wake:
+                manual_wake = False
+                wake_all("now", watcher)
+            fds = [dbus_fd]
+            if watcher is not None:
+                fds.append(watcher.sock.fileno())
+            try:
+                readable, _, _ = select.select(fds, [], [])
+            except InterruptedError:
+                continue
+
+            if watcher is not None and watcher.sock.fileno() in readable:
+                try:
+                    if not watcher.handle_readable():
+                        break  # compositor closed the session
+                except OSError:
+                    break
+
+            if dbus_fd in readable:
+                try:
+                    chunk = os.read(dbus_fd, 4096)
+                except BlockingIOError:
+                    chunk = b""
+                if not chunk:
+                    break
+                dbus_buf += chunk
+                while b"\n" in dbus_buf:
+                    raw, dbus_buf = dbus_buf.split(b"\n", 1)
+                    line = raw.decode("utf-8", errors="replace")
+                    if "member=PrepareForSleep" in line:
+                        seen_sleep_sig = True
+                    elif "boolean false" in line:
+                        if seen_sleep_sig:
+                            seen_sleep_sig = False
+                            wake_all("wake", watcher)
+                    elif "boolean true" in line:
+                        seen_sleep_sig = False
+    finally:
+        dbus_proc.terminate()
+        try:
+            dbus_proc.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            dbus_proc.kill()
+        if watcher is not None and watcher.sock is not None:
+            watcher.sock.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

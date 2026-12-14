@@ -4219,6 +4219,10 @@ msgid "Displays, quick"
 msgstr "Pantallas, rápido"
 
 #: common/xfce-wayland/mango/mango-keys
+msgid "Wake external monitor"
+msgstr "Despertar monitor externo"
+
+#: common/xfce-wayland/mango/mango-keys
 msgid "Dwindle: turn the split (side by side ↔ stacked)"
 msgstr "Dwindle: girar la división (lado a lado ↔ una sobre otra)"
 
