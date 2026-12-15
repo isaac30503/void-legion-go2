@@ -42,7 +42,7 @@ GPL ones, **the corresponding source is in the same Release** (`source-*`, downl
 
 | Binary (Release asset) | What | Authors | License | Source |
 |---|---|---|---|---|
-| `Thunar-4.20.10_2.x86_64.xbps`, `Thunar-devel-…` | Thunar 4.20.10 + our patch, built with Void's template | Xfce developers | `GPL-2.0-or-later`, `LGPL-2.1-or-later` | `source-thunar-4.20.10.tar.bz2` (= Void's distfile) + the patch + `build-thunar.sh` |
+| `Thunar-4.20.11_2.x86_64.xbps`, `Thunar-devel-…` | Thunar 4.20.11 + our patch, built with Void's template | Xfce developers | `GPL-2.0-or-later`, `LGPL-2.1-or-later` | `source-thunar-4.20.11.tar.bz2` (= Void's distfile) + the patch + `build-thunar.sh` |
 | `xfdesktop-4.20.2_2.x86_64.xbps` | xfdesktop 4.20.2 + upstream commit `ed26b06a` | Xfce developers | `GPL-2.0-or-later` | `source-xfdesktop-4.20.2.tar.bz2` (= Void's distfile) + the patch + `build-xfdesktop.sh` |
 | `inputplumber-x86_64.tar.gz` | InputPlumber v0.81.0, official binary | ShadowBlip | `GPL-3.0-only` — [text](LICENSES/third-party/InputPlumber.LICENSE) | `source-InputPlumber-v0.81.0.tar.gz` (tag `v0.81.0`) |
 | `orchis-themes.tar.gz` | Orchis GTK/xfwm4 theme (Green-Dark `--tweaks black` variants), output of its `install.sh` | Vince Liu (vinceliuice) | `GPL-3.0-only` — [text](LICENSES/third-party/Orchis-theme.COPYING) | `source-Orchis-theme-2026-07-07.tar.gz` (tag `2026-07-07`) |
@@ -60,7 +60,7 @@ sha256 of the sources:
 ```
 804ff31b6b67efe266f21cc752282b1defe14b34916261d0600da1b6094a21a7  source-InputPlumber-v0.81.0.tar.gz
 a977ecfeb13a7e68a40393dfed1b578864dfb968ff21b9eceda83ffbef9e460f  source-Orchis-theme-2026-07-07.tar.gz
-a5a32b51028dc821155e44cdec025fe70398bae193c619ae6ba8b1babf6f49f1  source-thunar-4.20.10.tar.bz2
+fcd1f843f2d7eb3b0cd78dbf08fde6ce7f3b637472ed48a091a865e44b799c89  source-thunar-4.20.11.tar.bz2
 24a8b82fb99011032669c8721e11ddb05350b57baff7f2b3751853b6868acce1  source-volantes-cursors-b13a4bbf6bd1.tar.gz
 1d9bd76015fb6e9aca05e73cd998c7c66ed4fc8c10b626e08fc2eb7c39df3f7b  source-xfdesktop-4.20.2.tar.bz2
 ```

@@ -71,20 +71,20 @@ notice: close it and open it on the other screen). `xbps-query -p pkgver xfdeskt
 Thunar's plugin has the same bug (`monitorUnknown`), with no upstream fix. **Our patch**
 (`0001-wallpaper-use-the-monitor-connector-name.patch`) asks `libxfce4windowing` for the connector, like
 `xfdesktop`, and keeps choosing the screen Thunar's window is on (`gdk_display_get_monitor_at_window`); packaged as
-`Thunar-4.20.10_2`:
+`Thunar-4.20.11_2`:
 
 ```bash
 sudo bash "$B/common/xfce-wayland/thunar-wallpaper/install-thunar-wallpaper.sh"
 thunar -q                      # as the user: closes the Thunar with the old plugin
 ```
 
-(sha256 of the `.xbps` `70ccff54505dd70d09f6cdd0d00925c8113a1810843d480da0c351bab060999b`; only `Thunar` is
+(sha256 of the `.xbps` `74b15832c35d954b5ad2fdecb0da63e0e5e48393f2c865deb1b60157ebf2d41e`; only `Thunar` is
 installed, not `Thunar-devel`.) To build it: `bash "$B/common/xfce-wayland/thunar-wallpaper/build-thunar.sh"` (it adds
 the `-devel` packages `libxfce4windowing`'s `.pc` needs, and fails if `configure` does not find it).
 
 **Check:** right click on an image in Thunar → "Establecer como fondo de pantalla" ("Set as wallpaper") with Thunar on
 each screen: `monitoreDP-1/…` / `monitorDP-1/…`, and the wallpaper changes. `xbps-query -p pkgver Thunar` →
-`Thunar-4.20.10_2`. If it still fails: an update replaced it (`void-update --summary`), or an old Thunar is still
+`Thunar-4.20.11_2`. If it still fails: an update replaced it (`void-update --summary`), or an old Thunar is still
 open (`pgrep -a thunar`).
 
 ## Updates

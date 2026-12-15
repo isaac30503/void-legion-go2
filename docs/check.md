@@ -55,7 +55,7 @@ grep -c xwaylandPersistence ~/.config/xfce4/labwc/rc.xml   # 1
 grep -c '<raiseOnFocus>no' ~/.config/xfce4/labwc/rc.xml; xfconf-query -c xfwm4 -p /general/raise_on_focus   # 1 and false
 cat ~/.local/state/wallpaper-watcher.log   # "vigilando 2 pantallas" and, after a change, "xfdesktop --reload"
 xbps-query -p pkgver xfdesktop             # xfdesktop-4.20.2_2 (or Void's, if void-update says it already has the fix)
-xbps-query -p pkgver Thunar                # Thunar-4.20.10_2
+xbps-query -p pkgver Thunar                # Thunar-4.20.11_2
 ls ~/.local/bin/xfce-quick-settings /usr/lib/xfce4/panel/plugins/libquicksettings.so /etc/udev/rules.d/45-ddcutil-i2c.rules /etc/udev/rules.d/45-platform-profile.rules   # Quick Settings + DDC/CI + platform_profile
 
 # 6. game mode
