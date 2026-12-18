@@ -132,12 +132,12 @@ window, .qs-card-eb {
 }
 
 .qs-card {
-    background-color: @theme_bg_color;
+    background-color: mix(@theme_base_color, @theme_fg_color, 0.015);
     color: @theme_fg_color;
-    border-radius: __S10__px;
+    border-radius: __S9__px;
     border: none;
     padding: __S12__px;
-    box-shadow: none;
+    box-shadow: inset 0 1px alpha(@theme_fg_color, 0.10);
 }
 
 .qs-card button {
@@ -145,49 +145,48 @@ window, .qs-card-eb {
     box-shadow: none;
     text-shadow: none;
     -gtk-icon-shadow: none;
+    border: none;
     color: @theme_fg_color;
-    transition: background-color 90ms ease, border-color 90ms ease;
+    transition: background-color 90ms ease;
 }
 
 .qs-section-sep {
-    background-color: @borders;
+    background-color: alpha(@theme_fg_color, 0.08);
     min-height: 1px;
     margin: __S2__px 0;
 }
 
 .qs-pill-bat {
-    background-color: @theme_base_color;
-    border: 1px solid @borders;
-    border-radius: __S8__px;
+    background-color: alpha(@theme_fg_color, 0.06);
+    border: none;
+    border-radius: __S10__px;
     padding: __S5__px __S11__px;
     font-weight: 700;
     font-size: __FS_BAT__px;
 }
 
 .qs-circle-btn {
-    background-color: @theme_base_color;
-    border: 1px solid @borders;
-    border-radius: __S8__px;
+    background-color: alpha(@theme_fg_color, 0.06);
+    border: none;
+    border-radius: __S10__px;
     min-width: __S34__px;
     min-height: __S34__px;
     padding: 0;
 }
 
 .qs-circle-btn:hover, .qs-pill-bat:hover {
-    background-color: alpha(@theme_fg_color, 0.10);
-    border-color: alpha(@theme_fg_color, 0.20);
+    background-color: alpha(@theme_fg_color, 0.12);
 }
 
 .qs-circle-btn.active {
-    background-color: alpha(@theme_selected_bg_color, 0.22);
-    border-color: @theme_selected_bg_color;
-    color: @theme_fg_color;
+    background-color: @theme_selected_bg_color;
+    color: @theme_selected_fg_color;
 }
 
 .qs-icon-btn {
     background-color: transparent;
-    border: 1px solid transparent;
-    border-radius: __S6__px;
+    border: none;
+    border-radius: __S8__px;
     min-width: __S30__px;
     min-height: __S30__px;
     padding: 0;
@@ -202,7 +201,7 @@ window, .qs-card-eb {
 }
 
 .qs-slider-row scale trough {
-    background-color: alpha(@theme_fg_color, 0.16);
+    background-color: alpha(@theme_fg_color, 0.14);
     border-radius: __S4__px;
     min-height: __S4__px;
     border: none;
@@ -218,62 +217,72 @@ window, .qs-card-eb {
 .qs-slider-row scale slider {
     background-color: @theme_fg_color;
     background-image: none;
-    border-radius: __S6__px;
+    border-radius: 999px;
     min-width: __S14__px;
     min-height: __S14__px;
     margin: -__S5__px 0;
-    border: 1px solid rgba(0, 0, 0, 0.35);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    border: none;
+    box-shadow: none;
 }
 
 .qs-slider-row scale slider:hover {
     background-color: #ffffff;
 }
 
-/* Botones de control 2xN (estilo Xfce/Orchis, escalados a la resolución) */
+/* Botones de control 2xN (estilo nativo Orchis sin bordes) */
 .qs-tile {
-    background-color: @theme_base_color;
-    border: 1px solid @borders;
-    border-radius: __S8__px;
+    background-color: alpha(@theme_fg_color, 0.06);
+    border: none;
+    border-radius: __S10__px;
     min-height: __S44__px;
 }
 
 .qs-tile.active {
-    background-color: alpha(@theme_selected_bg_color, 0.20);
-    border-color: @theme_selected_bg_color;
+    background-color: @theme_selected_bg_color;
+    color: @theme_selected_fg_color;
+}
+
+.qs-tile.active button {
+    color: @theme_selected_fg_color;
 }
 
 .qs-tile-main {
     background-color: transparent;
     border: none;
-    border-radius: __S7__px 0 0 __S7__px;
+    border-radius: __S10__px 0 0 __S10__px;
     padding: __S4__px __S7__px __S4__px __S10__px;
 }
 
 .qs-tile-single {
     background-color: transparent;
     border: none;
-    border-radius: __S7__px;
+    border-radius: __S10__px;
     padding: __S4__px __S10__px;
 }
 
 .qs-tile-arrow {
     background-color: transparent;
     border: none;
-    border-radius: 0 __S7__px __S7__px 0;
+    border-radius: 0 __S10__px __S10__px 0;
     min-width: __S28__px;
     padding: 0 __S5__px;
-    border-left: 1px solid @borders;
+    border-left: 1px solid alpha(@theme_fg_color, 0.07);
 }
 
 .qs-tile.active .qs-tile-arrow {
-    border-left: 1px solid alpha(@theme_selected_bg_color, 0.45);
+    border-left: 1px solid alpha(@theme_selected_fg_color, 0.25);
 }
 
 .qs-tile .qs-tile-main:hover,
 .qs-tile .qs-tile-single:hover,
 .qs-tile .qs-tile-arrow:hover {
     background-color: alpha(@theme_fg_color, 0.09);
+}
+
+.qs-tile.active .qs-tile-main:hover,
+.qs-tile.active .qs-tile-single:hover,
+.qs-tile.active .qs-tile-arrow:hover {
+    background-color: alpha(#000000, 0.10);
 }
 
 .qs-tile-title {
@@ -288,18 +297,18 @@ window, .qs-card-eb {
 }
 
 .qs-tile.active .qs-tile-title {
-    color: #ffffff;
+    color: @theme_selected_fg_color;
 }
 
 .qs-tile.active .qs-tile-sub {
-    color: alpha(#ffffff, 0.84);
+    color: alpha(@theme_selected_fg_color, 0.88);
 }
 
-/* Submenús inline (estilo lista de appfinder / Orchis) */
+/* Submenús inline (estilo lista de appfinder / Orchis sin bordes) */
 .qs-submenu-scroll {
-    background-color: @theme_base_color;
-    border-radius: __S8__px;
-    border: 1px solid @borders;
+    background-color: alpha(@theme_fg_color, 0.045);
+    border-radius: __S10__px;
+    border: none;
     margin-top: __S2__px;
 }
 
@@ -317,19 +326,18 @@ window, .qs-card-eb {
 
 .qs-sub-item {
     background-color: transparent;
-    border: 1px solid transparent;
-    border-radius: __S6__px;
+    border: none;
+    border-radius: __S8__px;
     padding: __S5__px __S8__px;
     font-size: __FS_TITLE__px;
 }
 
 .qs-sub-item:hover {
-    background-color: alpha(@theme_fg_color, 0.10);
+    background-color: alpha(@theme_fg_color, 0.08);
 }
 
 .qs-sub-item.selected {
     background-color: alpha(@theme_fg_color, 0.14);
-    border-color: alpha(@theme_selected_bg_color, 0.65);
     color: #ffffff;
 }
 
@@ -340,7 +348,7 @@ window, .qs-card-eb {
 }
 
 .qs-sub-sep {
-    background-color: @borders;
+    background-color: alpha(@theme_fg_color, 0.08);
     min-height: 1px;
     margin: __S4__px __S2__px;
 }
@@ -349,7 +357,7 @@ window, .qs-card-eb {
     background-color: @theme_bg_color;
     color: @theme_fg_color;
     border: 1px solid @theme_selected_bg_color;
-    border-radius: __S6__px;
+    border-radius: __S8__px;
     padding: __S5__px __S8__px;
     font-size: __FS_TITLE__px;
 }
@@ -861,6 +869,7 @@ class QuickSettingsDaemon:
             "__S6__": str(_sc(6, scale)),
             "__S7__": str(_sc(7, scale)),
             "__S8__": str(_sc(8, scale)),
+            "__S9__": str(_sc(9, scale)),
             "__S10__": str(_sc(10, scale)),
             "__S11__": str(_sc(11, scale)),
             "__S12__": str(_sc(12, scale)),
@@ -1326,12 +1335,11 @@ class QuickSettingsWindow(Gtk.Window):
         backdrop.connect("button-press-event", self._on_backdrop_click)
         self.add(backdrop)
 
-        _, _, _, gap_v, gap_h = self._mango_style
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         outer.set_halign(Gtk.Align.END)
         outer.set_valign(Gtk.Align.START)
-        outer.set_margin_top(26 + gap_v)
-        outer.set_margin_end(gap_h)
+        outer.set_margin_top(28)
+        outer.set_margin_end(2)
         backdrop.add(outer)
 
         card_eb = Gtk.EventBox()
