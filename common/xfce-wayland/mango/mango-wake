@@ -139,10 +139,14 @@ class WaylandPowerWatcher:
                 break
 
     def mark_self_cycle(self, name):
-        if name in self.power_mode:
-            self.self_cycling.add(name)
+        self.self_cycling.add(name)
 
-    def clear_self_cycle(self, name):
+    def finish_self_cycle(self, name):
+        try:
+            if self.sock is not None:
+                self._roundtrip()
+        except OSError:
+            pass
         self.self_cycling.discard(name)
 
     def handle_readable(self):
@@ -241,8 +245,9 @@ def wake_all(reason, watcher=None):
     for name in outputs:
         if watcher is not None:
             watcher.mark_self_cycle(name)
-        if not cycle_output(name, reason) and watcher is not None:
-            watcher.clear_self_cycle(name)
+        cycle_output(name, reason)
+        if watcher is not None:
+            watcher.finish_self_cycle(name)
 
 
 def main():
@@ -274,13 +279,13 @@ def main():
 
     def on_dpms_on(name):
         watcher.mark_self_cycle(name)
-        if not cycle_output(name, "dpms"):
-            watcher.clear_self_cycle(name)
+        cycle_output(name, "dpms")
+        watcher.finish_self_cycle(name)
 
     def on_reconfig(name):
         watcher.mark_self_cycle(name)
-        if not cycle_output(name, "reconfig"):
-            watcher.clear_self_cycle(name)
+        cycle_output(name, "reconfig")
+        watcher.finish_self_cycle(name)
 
     wl = WaylandPowerWatcher(on_dpms_on, on_reconfig)
     try:
