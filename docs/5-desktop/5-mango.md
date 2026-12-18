@@ -283,8 +283,9 @@ crashed the session and was removed.
   leaving `card0-DP-1` as `connected`/`enabled`/`dpms=On` while the HDMI monitor gets no signal until replugged.
   `mango-wake` (started by `exec_once`) cycles `mmsg dispatch sleep_monitor,<out>` followed by `wakeup_monitor,<out>`
   on every active external DRM connector once on startup, on every elogind `PrepareForSleep(false)` system D-Bus
-  signal, and on every external `zwlr_output_power_manager_v1` Off→On transition (with an anti-loop guard), restoring
-  the signal in ~2 s without moving windows or touching display profiles (`Super+Shift+D` runs `mango-wake --now` on
+  signal, on every external `zwlr_output_power_manager_v1` Off→On transition, and on `wl_output` mode/geometry
+  reconfiguration (when `xfsettingsd` applies `displays.xml` after login), with an anti-loop guard, restoring the
+  signal in ~2 s without moving windows or touching display profiles (`Super+Shift+D` runs `mango-wake --now` on
   demand; log in `~/.local/state/mango-wake.log`; no-op when no external monitor is connected).
 
 ## Remove

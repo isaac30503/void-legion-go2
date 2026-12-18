@@ -67,16 +67,20 @@ def cycle_output(name, reason):
 class WaylandPowerWatcher:
     """Minimal Wayland wire-protocol client for zwlr_output_power_manager_v1 + wl_output v4."""
 
-    def __init__(self, on_external_dpms_on):
+    def __init__(self, on_external_dpms_on, on_external_reconfig):
         self.on_external_dpms_on = on_external_dpms_on
+        self.on_external_reconfig = on_external_reconfig
         self.sock = None
         self.buf = b""
         self.next_id = 3
         self.mgr_id = None
+        self.ready = False
         self.global_to_out = {}   # wl_registry global name -> wl_output object id
         self.out_to_name = {}     # wl_output object id -> connector name (e.g. "DP-1")
         self.out_to_pwr = {}      # wl_output object id -> zwlr_output_power_v1 object id
         self.pwr_to_out = {}      # zwlr_output_power_v1 object id -> wl_output object id
+        self.out_cfg = {}         # wl_output object id -> dict(x, y, w, h, refresh, scale)
+        self.out_pending = {}     # wl_output object id -> pending updates before wl_output.done
         self.power_mode = {}      # connector name -> last mode (0=off, 1=on)
         self.self_cycling = set() # connector names currently cycled by us (anti-loop guard)
 
@@ -122,6 +126,7 @@ class WaylandPowerWatcher:
         self._send(1, 1, struct.pack("I", 2))
         self._roundtrip()
         self._roundtrip()
+        self.ready = True
         return True
 
     def _roundtrip(self):
@@ -177,6 +182,8 @@ class WaylandPowerWatcher:
             out_id = self.global_to_out.pop(gname, None)
             if out_id is not None:
                 name = self.out_to_name.pop(out_id, None)
+                self.out_cfg.pop(out_id, None)
+                self.out_pending.pop(out_id, None)
                 if name:
                     self.power_mode.pop(name, None)
                     self.self_cycling.discard(name)
@@ -187,9 +194,30 @@ class WaylandPowerWatcher:
                         self._send(pwr_id, 1)  # zwlr_output_power_v1.destroy
                     except OSError:
                         pass
-        elif obj in self.out_to_pwr and op == 4:  # wl_output.name (v4)
-            (slen,) = struct.unpack_from("I", payload, 0)
-            self.out_to_name[obj] = payload[4:4 + slen - 1].decode("utf-8", errors="replace")
+        elif obj in self.out_to_pwr:
+            if op == 0 and len(payload) >= 8:  # wl_output.geometry
+                x, y = struct.unpack_from("ii", payload, 0)
+                self.out_pending.setdefault(obj, {}).update({"x": x, "y": y})
+            elif op == 1 and len(payload) >= 16:  # wl_output.mode
+                flags, w, h, refresh = struct.unpack_from("Iiii", payload, 0)
+                if flags & 1:  # WL_OUTPUT_MODE_CURRENT
+                    self.out_pending.setdefault(obj, {}).update({"w": w, "h": h, "refresh": refresh})
+            elif op == 3 and len(payload) >= 4:  # wl_output.scale
+                (scale,) = struct.unpack_from("i", payload, 0)
+                self.out_pending.setdefault(obj, {})["scale"] = scale
+            elif op == 4:  # wl_output.name (v4)
+                (slen,) = struct.unpack_from("I", payload, 0)
+                self.out_to_name[obj] = payload[4:4 + slen - 1].decode("utf-8", errors="replace")
+            elif op == 2:  # wl_output.done
+                pending = self.out_pending.pop(obj, None)
+                if pending:
+                    prev_cfg = self.out_cfg.get(obj)
+                    new_cfg = dict(prev_cfg or {}, **pending)
+                    self.out_cfg[obj] = new_cfg
+                    name = self.out_to_name.get(obj)
+                    if (self.ready and prev_cfg is not None and new_cfg != prev_cfg
+                            and name and not name.startswith(INTERNAL_PREFIXES)):
+                        self.on_external_reconfig(name)
         elif obj in self.pwr_to_out and op == 0:  # zwlr_output_power_v1.mode
             (mode,) = struct.unpack_from("I", payload, 0)
             out_id = self.pwr_to_out[obj]
@@ -249,7 +277,12 @@ def main():
         if not cycle_output(name, "dpms"):
             watcher.clear_self_cycle(name)
 
-    wl = WaylandPowerWatcher(on_dpms_on)
+    def on_reconfig(name):
+        watcher.mark_self_cycle(name)
+        if not cycle_output(name, "reconfig"):
+            watcher.clear_self_cycle(name)
+
+    wl = WaylandPowerWatcher(on_dpms_on, on_reconfig)
     try:
         if wl.connect():
             watcher = wl
@@ -262,6 +295,12 @@ def main():
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
     )
+
+    # Wake select() immediately on signals (Python 3 PEP 475 retries select() on EINTR).
+    sig_r, sig_w = os.pipe()
+    os.set_blocking(sig_r, False)
+    os.set_blocking(sig_w, False)
+    signal.set_wakeup_fd(sig_w, warn_on_full_buffer=False)
 
     stop = False
     manual_wake = False
@@ -291,12 +330,19 @@ def main():
             if manual_wake:
                 manual_wake = False
                 wake_all("now", watcher)
-            fds = [dbus_fd]
+            fds = [sig_r, dbus_fd]
             if watcher is not None:
                 fds.append(watcher.sock.fileno())
             try:
                 readable, _, _ = select.select(fds, [], [])
             except InterruptedError:
+                continue
+
+            if sig_r in readable:
+                try:
+                    os.read(sig_r, 64)
+                except BlockingIOError:
+                    pass
                 continue
 
             if watcher is not None and watcher.sock.fileno() in readable:
@@ -326,6 +372,9 @@ def main():
                     elif "boolean true" in line:
                         seen_sleep_sig = False
     finally:
+        signal.set_wakeup_fd(-1)
+        os.close(sig_r)
+        os.close(sig_w)
         dbus_proc.terminate()
         try:
             dbus_proc.wait(timeout=2)
