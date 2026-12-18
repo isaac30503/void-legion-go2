@@ -137,9 +137,10 @@ Inside the Wayland session: `echo $XDG_SESSION_TYPE` → `wayland`; `pgrep -a la
 
 ## Quick Settings menu (`xfce-quick-settings`)
 
-A lightweight GTK3 + `gtk-layer-shell` Quick Settings popup (`~/.local/bin/xfce-quick-settings`) paired with a
-native, event-driven `xfce4-panel` 2.0 plugin (`libquicksettings.so`: network, Bluetooth, volume, battery and power
-icons in one pill, updated via D-Bus and `pactl subscribe` with zero polling). It follows the active GTK theme
+A lightweight GTK3 + `gtk-layer-shell` Quick Settings popup daemon (`~/.local/bin/xfce-quick-settings`, mono-thread
+over `GLib.MainLoop`, 0 % CPU idle, toggled directly over a Unix socket) paired with a native, event-driven
+`xfce4-panel` 2.0 plugin (`libquicksettings.so`: network, Bluetooth, volume, battery and power icons in one pill,
+updated via D-Bus and `pactl subscribe` with zero polling). It follows the active GTK theme
 (`Orchis-Green-Dark-Compact`) and replaces the separate `pulseaudio`, `power-manager-plugin`, `salir` launcher and
 `nm-applet`/`blueman` tray icons.
 

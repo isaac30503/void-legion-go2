@@ -1,8 +1,8 @@
 #!/bin/sh
 # install-quick-settings.sh — unified Quick Settings popup (GTK3 + gtk-layer-shell) and native
 # xfce4-panel status pill (network, Bluetooth, volume, battery, power) for Xfce on Wayland.
-#   - ~/.local/bin/xfce-quick-settings: one-shot toggle popup (volume/mic/brightness sliders,
-#     Wi-Fi, Bluetooth, power profiles, Do Not Disturb, mangowc tiling/layouts, Game Mode);
+#   - ~/.local/bin/xfce-quick-settings: resident mono-thread popup daemon (volume/mic/brightness
+#     sliders, Wi-Fi, Bluetooth, power profiles, Do Not Disturb, mangowc tiling/layouts, Game Mode);
 #   - /usr/lib/xfce4/panel/plugins/libquicksettings.so + quick-settings.desktop: event-driven
 #     xfce4-panel 2.0 plugin (D-Bus UPower/NetworkManager/BlueZ + pactl subscribe);
 #   - ddcutil + /etc/modules-load.d/i2c-dev.conf + /etc/udev/rules.d/45-ddcutil-i2c.rules:
@@ -28,7 +28,16 @@ UDEV_DDC=/etc/udev/rules.d/45-ddcutil-i2c.rules
 UDEV_PP=/etc/udev/rules.d/45-platform-profile.rules
 AUTO="$H/.config/autostart"
 
+stop_daemon() {
+    uid=$(id -u "$U" 2>/dev/null || true)
+    [ -n "$uid" ] || return 0
+    sock="/run/user/$uid/xfce-quick-settings.sock"
+    [ -S "$sock" ] || return 0
+    python3 -c 'import socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(0.3); s.connect(sys.argv[1]); s.sendall(b"quit\n"); s.close()' "$sock" 2>/dev/null || true
+}
+
 if is_remove "${1:-}"; then
+    stop_daemon
     rm -f "$BIN" "$SO" "$DESK" "$MOD" "$UDEV_DDC" "$UDEV_PP" \
           "$AUTO/blueman.desktop" "$AUTO/nm-applet.desktop"
     udevadm control --reload-rules >/dev/null 2>&1 || true
@@ -47,7 +56,8 @@ if [ -n "$pkgs" ]; then
     xbps-install -Suy $pkgs
 fi
 
-# 2. User popup script
+# 2. User popup script (stop running daemon so xfce4-panel -r or next click starts the new one)
+stop_daemon
 install -d -o "$U" -g "$U" "$H/.local/bin"
 install -m 755 -o "$U" -g "$U" "$D/xfce-quick-settings" "$BIN"
 

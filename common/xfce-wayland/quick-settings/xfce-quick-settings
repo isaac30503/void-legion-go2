@@ -2,9 +2,13 @@
 """
 xfce-quick-settings — Menú rápido del sistema para Xfce en Wayland (gtk-layer-shell).
 Hereda los colores del tema GTK activo (Orchis-Green-Dark-Compact, etc.).
-One-shot con modo toggle vía socket Unix en $XDG_RUNTIME_DIR. Cero consumo en reposo.
+Daemon mono-hilo sobre GLib.MainLoop (0 % CPU en reposo, ~18-22 MB privados,
+apertura instantánea vía socket Unix en $XDG_RUNTIME_DIR, sin hilos Python).
 """
 
+import ctypes
+import fcntl
+import gc
 import glob
 import json
 import os
@@ -13,19 +17,110 @@ import signal
 import socket
 import subprocess
 import sys
-import threading
+
+RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR", f"/tmp/qs-{os.getuid()}")
+SOCK_PATH = os.path.join(RUNTIME_DIR, "xfce-quick-settings.sock")
+LOCK_PATH = os.path.join(RUNTIME_DIR, "xfce-quick-settings.lock")
+TILING_STATE_PATH = os.path.join(RUNTIME_DIR, "mango-tiling-off.json")
+
+
+def _run_float_watcher_standalone():
+    """Fallback CLI (sin importar GTK) si alguien invoca --float-watcher directamente."""
+    seen = set()
+    if os.path.exists(TILING_STATE_PATH):
+        try:
+            with open(TILING_STATE_PATH, encoding="utf-8") as f:
+                seen = set(json.load(f).get("seen", []))
+        except Exception:
+            pass
+
+    proc = subprocess.Popen(
+        ["mmsg", "watch", "all-clients"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    )
+
+    def _stop(_sig, _frame):
+        try:
+            proc.terminate()
+        except Exception:
+            pass
+        sys.exit(0)
+
+    signal.signal(signal.SIGTERM, _stop)
+    signal.signal(signal.SIGINT, _stop)
+
+    assert proc.stdout is not None
+    for line in proc.stdout:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            clients = json.loads(line).get("clients", [])
+        except Exception:
+            continue
+        current_ids = set()
+        for c in clients:
+            cid = c.get("id")
+            if cid is None:
+                continue
+            current_ids.add(cid)
+            if cid not in seen:
+                seen.add(cid)
+                if not c.get("is_floating") and not c.get("is_fullscreen") and not c.get("is_scratchpad"):
+                    subprocess.Popen(
+                        ["mmsg", "dispatch", "togglefloating", f"client,{cid}"],
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                    )
+        seen &= current_ids
+    return 0
+
+
+def _send_sock_cmd(cmd_line, timeout=0.35):
+    if not os.path.exists(SOCK_PATH):
+        return False
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        s.settimeout(timeout)
+        s.connect(SOCK_PATH)
+        s.sendall(cmd_line.encode("utf-8"))
+        return True
+    except OSError:
+        return False
+    finally:
+        s.close()
+
+
+# Camino rápido antes de importar GTK3/PyGObject (~4 ms, 0 carga de GTK)
+if __name__ == "__main__":
+    if "--float-watcher" in sys.argv:
+        sys.exit(_run_float_watcher_standalone())
+    if "--quit" in sys.argv:
+        _send_sock_cmd("quit\n")
+        sys.exit(0)
+    if "--daemon" not in sys.argv and "--replace" not in sys.argv:
+        if _send_sock_cmd("toggle\n"):
+            sys.exit(0)
 
 import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
+gi.require_version("Gio", "2.0")
 gi.require_version("GtkLayerShell", "0.1")
 
-from gi.repository import Gdk, GLib, Gtk, GtkLayerShell, Pango
+from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell, Pango
 
-RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR", f"/tmp/qs-{os.getuid()}")
-SOCK_PATH = os.path.join(RUNTIME_DIR, "xfce-quick-settings.sock")
-TILING_STATE_PATH = os.path.join(RUNTIME_DIR, "mango-tiling-off.json")
+try:
+    _LIBC = ctypes.CDLL("libc.so.6")
+    _LIBC.malloc_trim.argtypes = [ctypes.c_size_t]
+    _LIBC.malloc_trim.restype = ctypes.c_int
+except Exception:
+    _LIBC = None
+
 
 CSS_TEMPLATE = """
 window, .qs-card-eb {
@@ -266,23 +361,82 @@ window, .qs-card-eb {
 }
 """
 
+PROFILE_LABELS = {
+    "low-power": "Silencioso",
+    "balanced": "Equilibrado",
+    "performance": "Rendimiento",
+    "custom": "Personalizado",
+}
 
-def run_cmd(args, env=None, timeout=5):
-    e = os.environ.copy()
-    e["LC_ALL"] = "C"
-    if env:
-        e.update(env)
+MANGO_LAYOUTS = [
+    ("DW", "dwindle", "Dwindle"),
+    ("S", "scroller", "Scroller"),
+]
+MANGO_SYM_TO_LABEL = {sym: lbl for sym, _, lbl in MANGO_LAYOUTS}
+
+
+# --- Utilidades asíncronas (100 % mono-hilo en GLib.MainLoop) ---
+
+def _make_launcher(capture=True):
+    flags = (
+        Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE
+        if capture
+        else Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE
+    )
+    launcher = Gio.SubprocessLauncher.new(flags)
+    launcher.setenv("LC_ALL", "C", True)
+    return launcher
+
+
+def run_cmd_async(argv, callback=None, timeout_ms=5000):
+    """Ejecuta argv de forma asíncrona sin hilos Python; llama callback(rc, out, err)."""
     try:
-        res = subprocess.run(
-            args,
-            capture_output=True,
-            text=True,
-            env=e,
-            timeout=timeout,
-        )
-        return res.returncode, res.stdout.strip(), res.stderr.strip()
+        proc = _make_launcher(capture=True).spawnv(argv)
     except Exception as exc:
-        return 1, "", str(exc)
+        if callback:
+            GLib.idle_add(callback, 1, "", str(exc))
+        return
+
+    cancellable = Gio.Cancellable.new()
+    state = {"done": False, "tid": 0}
+
+    def _on_timeout():
+        state["tid"] = 0
+        if not state["done"]:
+            cancellable.cancel()
+            try:
+                proc.force_exit()
+            except Exception:
+                pass
+        return False
+
+    if timeout_ms and timeout_ms > 0:
+        state["tid"] = GLib.timeout_add(timeout_ms, _on_timeout)
+
+    def _on_done(p, res):
+        state["done"] = True
+        if state["tid"]:
+            GLib.source_remove(state["tid"])
+            state["tid"] = 0
+        try:
+            _ok, out, err = p.communicate_utf8_finish(res)
+            rc = p.get_exit_status() if p.get_if_exited() else 1
+            out_s = (out or "").strip()
+            err_s = (err or "").strip()
+        except Exception as exc:
+            rc, out_s, err_s = 1, "", str(exc)
+        if callback:
+            callback(rc, out_s, err_s)
+
+    proc.communicate_utf8_async(None, cancellable, _on_done)
+
+
+def spawn_fire_and_forget(argv):
+    """Lanza un comando ligero sin esperar salida ni bloquear GTK."""
+    try:
+        _make_launcher(capture=False).spawnv(argv)
+    except Exception:
+        pass
 
 
 def spawn_detached(args):
@@ -298,27 +452,9 @@ def spawn_detached(args):
         pass
 
 
-def try_toggle_existing():
-    if not os.path.exists(SOCK_PATH):
-        return False
-    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    try:
-        s.settimeout(0.3)
-        s.connect(SOCK_PATH)
-        s.sendall(b"close\n")
-        return True
-    except OSError:
-        try:
-            os.unlink(SOCK_PATH)
-        except OSError:
-            pass
-        return False
-    finally:
-        s.close()
-
+# --- Lecturas directas de /sys y ficheros pequeños (< 0.2 ms) ---
 
 def read_mango_border():
-    """Lee border_px, border_radius y focus_color desde ~/.config/xfce4/mango/config.conf."""
     border_px = 2
     border_radius = 10
     focus_color = "@theme_selected_bg_color"
@@ -343,14 +479,11 @@ def read_mango_border():
                 elif k == "gap_outer_horizontal":
                     gap_h = int(v)
                 elif k == "focus_color" and v.lower().startswith("0x") and len(v) >= 8:
-                    hex_rgb = v[2:8]
-                    focus_color = f"#{hex_rgb}"
+                    focus_color = f"#{v[2:8]}"
     except Exception:
         pass
     return border_px, border_radius, focus_color, gap_v, gap_h
 
-
-# --- Backends ---
 
 def read_battery():
     for path in sorted(glob.glob("/sys/class/power_supply/BAT*")):
@@ -358,8 +491,12 @@ def read_battery():
         stat_f = os.path.join(path, "status")
         if os.path.exists(cap_f):
             try:
-                cap = int(open(cap_f).read().strip())
-                status = open(stat_f).read().strip() if os.path.exists(stat_f) else ""
+                with open(cap_f, encoding="utf-8") as f:
+                    cap = int(f.read().strip())
+                status = ""
+                if os.path.exists(stat_f):
+                    with open(stat_f, encoding="utf-8") as f:
+                        status = f.read().strip()
                 return cap, status
             except Exception:
                 pass
@@ -381,8 +518,10 @@ def find_backlight():
         return None
     p = paths[0]
     try:
-        cur = int(open(os.path.join(p, "brightness")).read().strip())
-        mx = int(open(os.path.join(p, "max_brightness")).read().strip())
+        with open(os.path.join(p, "brightness"), encoding="utf-8") as f:
+            cur = int(f.read().strip())
+        with open(os.path.join(p, "max_brightness"), encoding="utf-8") as f:
+            mx = int(f.read().strip())
         if mx > 0:
             return p, cur, mx
     except Exception:
@@ -390,43 +529,40 @@ def find_backlight():
     return None
 
 
-def set_backlight_pct(pct, mx):
-    val = max(1, min(mx, int(round((pct / 100.0) * mx))))
-    if shutil.which("brightnessctl"):
-        run_cmd(["brightnessctl", "set", f"{int(round(pct))}%"])
-    elif shutil.which("xfpm-power-backlight-helper") and shutil.which("pkexec"):
-        run_cmd(["pkexec", shutil.which("xfpm-power-backlight-helper"), "--set-brightness", str(val)])
+def get_power_profile():
+    p = "/sys/firmware/acpi/platform_profile"
+    c = "/sys/firmware/acpi/platform_profile_choices"
+    if not os.path.exists(p):
+        return None
+    try:
+        with open(p, encoding="utf-8") as f:
+            cur = f.read().strip()
+        choices = []
+        if os.path.exists(c):
+            with open(c, encoding="utf-8") as f:
+                choices = f.read().strip().split()
+        writable = os.access(p, os.W_OK)
+        return cur, choices, writable
+    except Exception:
+        return None
 
 
-def detect_ddc_displays():
-    """Devuelve lista de números de display DDC/CI si ddcutil y /dev/i2c-* son accesibles."""
-    if not shutil.which("ddcutil"):
-        return []
-    i2c_devs = glob.glob("/dev/i2c-*")
-    if not any(os.access(d, os.R_OK | os.W_OK) for d in i2c_devs):
-        return []
-    rc, out, _ = run_cmd(["ddcutil", "detect", "--brief"], timeout=4)
-    if rc != 0 or not out:
-        return []
-    displays = []
-    for line in out.splitlines():
-        s = line.strip()
-        if s.startswith("Display "):
-            parts = s.split()
-            if len(parts) >= 2 and parts[1].isdigit():
-                displays.append(parts[1])
-    return displays
+def set_power_profile(choice):
+    p = "/sys/firmware/acpi/platform_profile"
+    try:
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(choice + "\n")
+        return True, ""
+    except PermissionError:
+        return False, "Requiere permisos de escritura en platform_profile"
+    except Exception as exc:
+        return False, str(exc)
 
 
-def set_ddc_brightness_pct(displays, pct):
-    val = str(max(0, min(100, int(round(pct)))))
-    for disp in displays:
-        run_cmd(["ddcutil", "--display", disp, "--noverify", "setvcp", "10", val], timeout=4)
+# --- Parsers puros ---
 
-
-def get_wp_volume(target):
-    rc, out, _ = run_cmd(["wpctl", "get-volume", target])
-    if rc != 0 or not out:
+def parse_wp_volume(out):
+    if not out:
         return 0.0, False
     vol = 0.0
     for p in out.split():
@@ -435,15 +571,10 @@ def get_wp_volume(target):
             break
         except ValueError:
             pass
-    muted = "[MUTED]" in out
-    return max(0.0, min(1.5, vol)), muted
+    return max(0.0, min(1.5, vol)), ("[MUTED]" in out)
 
 
-def list_audio_sinks():
-    _, default_sink, _ = run_cmd(["pactl", "get-default-sink"])
-    rc, out, _ = run_cmd(["pactl", "list", "sinks"])
-    if rc != 0:
-        return [], default_sink
+def parse_audio_sinks(out, default_sink):
     sinks = []
     cur = {}
 
@@ -472,14 +603,10 @@ def list_audio_sinks():
                 pname = s.split(":", 1)[0].strip()
                 cur.setdefault("unavail_ports", set()).add(pname)
     _flush()
-    return sinks, default_sink
+    return sinks
 
 
-def list_audio_sources():
-    _, default_src, _ = run_cmd(["pactl", "get-default-source"])
-    rc, out, _ = run_cmd(["pactl", "list", "sources"])
-    if rc != 0:
-        return [], default_src
+def parse_audio_sources(out):
     sources = []
     cur = {}
     for line in out.splitlines():
@@ -495,40 +622,10 @@ def list_audio_sources():
                 cur["desc"] = s.split(":", 1)[1].strip()
     if cur.get("name") and not cur["name"].endswith(".monitor"):
         sources.append(cur)
-    return sources, default_src
+    return sources
 
 
-def get_wifi_state():
-    rc, out, _ = run_cmd(["nmcli", "radio", "wifi"])
-    enabled = rc == 0 and out.strip() == "enabled"
-    ssid = ""
-    if enabled:
-        rc2, out2, _ = run_cmd(["nmcli", "-t", "-f", "TYPE,NAME", "connection", "show", "--active"])
-        if rc2 == 0:
-            for line in out2.splitlines():
-                if line.startswith("802-11-wireless:"):
-                    ssid = line.split(":", 1)[1].strip()
-                    break
-    return enabled, ssid
-
-
-def get_saved_wifi_ssids():
-    rc, out, _ = run_cmd(["nmcli", "-t", "-f", "TYPE,NAME", "connection", "show"])
-    saved = set()
-    if rc == 0:
-        for line in out.splitlines():
-            if line.startswith("802-11-wireless:"):
-                saved.add(line.split(":", 1)[1].strip())
-    return saved
-
-
-def list_wifi_networks(rescan=False):
-    cmd = ["nmcli", "-t", "-f", "ACTIVE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list"]
-    if not rescan:
-        cmd += ["--rescan", "no"]
-    rc, out, _ = run_cmd(cmd, timeout=10)
-    if rc != 0:
-        return []
+def parse_wifi_networks(out):
     by_ssid = {}
     for line in out.splitlines():
         parts = line.split(":")
@@ -549,111 +646,19 @@ def list_wifi_networks(rescan=False):
     return sorted(by_ssid.values(), key=lambda x: (not x["active"], -x["signal"]))
 
 
-def get_bt_state():
-    rc, out, _ = run_cmd(["bluetoothctl", "show"])
-    powered = False
-    if rc == 0:
-        for line in out.splitlines():
-            if "Powered:" in line:
-                powered = "yes" in line
-                break
-    connected = []
-    if powered:
-        rc2, out2, _ = run_cmd(["bluetoothctl", "devices", "Connected"])
-        if rc2 == 0:
-            for line in out2.splitlines():
-                if line.startswith("Device "):
-                    parts = line.split(" ", 2)
-                    if len(parts) == 3:
-                        connected.append((parts[1], parts[2].strip()))
-    return powered, connected
+def parse_saved_wifi_ssids(out):
+    saved = set()
+    for line in out.splitlines():
+        if line.startswith("802-11-wireless:"):
+            saved.add(line.split(":", 1)[1].strip())
+    return saved
 
 
-def list_bt_devices():
-    _, connected = get_bt_state()
-    conn_macs = {m for m, _ in connected}
-    rc, out, _ = run_cmd(["bluetoothctl", "devices", "Paired"])
-    devices = []
-    if rc == 0:
-        for line in out.splitlines():
-            if line.startswith("Device "):
-                parts = line.split(" ", 2)
-                if len(parts) == 3:
-                    mac, name = parts[1], parts[2].strip()
-                    devices.append({"mac": mac, "name": name, "connected": mac in conn_macs})
-    return sorted(devices, key=lambda d: (not d["connected"], d["name"].lower()))
-
-
-def get_dnd():
-    rc, out, _ = run_cmd(["xfconf-query", "-c", "xfce4-notifyd", "-p", "/do-not-disturb"])
-    return rc == 0 and out.strip().lower() == "true"
-
-
-def set_dnd(val):
-    run_cmd([
-        "xfconf-query", "-c", "xfce4-notifyd", "-p", "/do-not-disturb",
-        "-n", "-t", "bool", "-s", "true" if val else "false",
-    ])
-
-
-PROFILE_LABELS = {
-    "low-power": "Silencioso",
-    "balanced": "Equilibrado",
-    "performance": "Rendimiento",
-    "custom": "Personalizado",
-}
-
-
-def get_power_profile():
-    p = "/sys/firmware/acpi/platform_profile"
-    c = "/sys/firmware/acpi/platform_profile_choices"
-    if not os.path.exists(p):
-        return None
-    try:
-        cur = open(p).read().strip()
-        choices = open(c).read().strip().split() if os.path.exists(c) else []
-        writable = os.access(p, os.W_OK)
-        return cur, choices, writable
-    except Exception:
-        return None
-
-
-def set_power_profile(choice):
-    p = "/sys/firmware/acpi/platform_profile"
-    try:
-        with open(p, "w") as f:
-            f.write(choice + "\n")
-        return True, ""
-    except PermissionError:
-        return False, "Requiere permisos de escritura en platform_profile"
-    except Exception as exc:
-        return False, str(exc)
-
-
-# --- mangowc Mosaico (tiling ON/OFF + layouts) ---
-
-MANGO_LAYOUTS = [
-    ("DW", "dwindle", "Dwindle"),
-    ("S", "scroller", "Scroller"),
-]
-MANGO_SYM_TO_LABEL = {sym: lbl for sym, _, lbl in MANGO_LAYOUTS}
-MANGO_SYM_TO_NAME = {sym: name for sym, name, _ in MANGO_LAYOUTS}
-
-
-def has_mango():
-    if not shutil.which("mmsg"):
-        return False
-    rc, out, _ = run_cmd(["mmsg", "get", "version"], timeout=1.5)
-    return rc == 0 and "version" in out
-
-
-def mango_active_layout():
-    rc, out, _ = run_cmd(["mmsg", "get", "all-monitors"], timeout=2)
-    if rc != 0 or not out:
+def parse_mango_layout(out):
+    if not out:
         return "DW", "Dwindle"
     try:
         mons = json.loads(out).get("monitors", [])
-        # Preferir el monitor activo; si no, el primero
         mons_sorted = sorted(mons, key=lambda m: not m.get("active", False))
         for mon in mons_sorted:
             sym = mon.get("layout_symbol")
@@ -664,191 +669,9 @@ def mango_active_layout():
     return "DW", "Dwindle"
 
 
-def set_mango_layout_global(name):
-    """Aplica el layout elegido al tag activo de TODOS los monitores y devuelve el foco al original."""
-    rc, out, _ = run_cmd(["mmsg", "get", "all-monitors"], timeout=2)
-    mons = []
-    if rc == 0 and out:
-        try:
-            mons = json.loads(out).get("monitors", [])
-        except Exception:
-            mons = []
-
-    if len(mons) <= 1:
-        run_cmd(["mmsg", "dispatch", f"setlayout,{name}"], timeout=2)
-        return
-
-    orig_name = next((m.get("name") for m in mons if m.get("active")), None)
-    visited = set()
-    for _ in range(len(mons)):
-        rc2, out2, _ = run_cmd(["mmsg", "get", "all-monitors"], timeout=2)
-        cur_name = None
-        if rc2 == 0 and out2:
-            try:
-                cur_mons = json.loads(out2).get("monitors", [])
-                cur_name = next((m.get("name") for m in cur_mons if m.get("active")), None)
-            except Exception:
-                pass
-        if cur_name and cur_name not in visited:
-            visited.add(cur_name)
-        run_cmd(["mmsg", "dispatch", f"setlayout,{name}"], timeout=2)
-        run_cmd(["mmsg", "dispatch", "focusmon,right"], timeout=2)
-
-    # Asegurar que el foco vuelve al monitor original
-    if orig_name:
-        for _ in range(len(mons)):
-            rc3, out3, _ = run_cmd(["mmsg", "get", "all-monitors"], timeout=2)
-            if rc3 != 0 or not out3:
-                break
-            try:
-                cur_mons = json.loads(out3).get("monitors", [])
-                cur_name = next((m.get("name") for m in cur_mons if m.get("active")), None)
-                if cur_name == orig_name:
-                    break
-            except Exception:
-                break
-            run_cmd(["mmsg", "dispatch", "focusmon,right"], timeout=2)
-
-
-def _pid_alive(pid):
-    try:
-        os.kill(int(pid), 0)
-        return True
-    except OSError:
-        return False
-
-
-def is_tiling_off():
-    if not os.path.exists(TILING_STATE_PATH):
-        return False
-    try:
-        st = json.load(open(TILING_STATE_PATH))
-        pid = st.get("pid")
-        if pid and _pid_alive(pid):
-            return True
-    except Exception:
-        pass
-    try:
-        os.unlink(TILING_STATE_PATH)
-    except OSError:
-        pass
-    return False
-
-
-def _mango_clients():
-    rc, out, _ = run_cmd(["mmsg", "get", "all-clients"], timeout=2)
-    if rc != 0 or not out:
-        return []
-    try:
-        return json.loads(out).get("clients", [])
-    except Exception:
-        return []
-
-
-def set_mango_tiling(enable):
-    if not enable:
-        if is_tiling_off():
-            return
-        clients = _mango_clients()
-        pre_floating = []
-        seen_ids = []
-        for c in clients:
-            cid = c.get("id")
-            if cid is None:
-                continue
-            seen_ids.append(cid)
-            if c.get("is_floating") or c.get("is_scratchpad") or c.get("is_fullscreen"):
-                pre_floating.append(cid)
-            elif not c.get("is_maximized"):
-                run_cmd(["mmsg", "dispatch", "togglefloating", f"client,{cid}"], timeout=2)
-
-        os.makedirs(RUNTIME_DIR, exist_ok=True)
-        proc = subprocess.Popen(
-            [sys.executable, os.path.abspath(__file__), "--float-watcher"],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
-        with open(TILING_STATE_PATH, "w") as f:
-            json.dump({"pid": proc.pid, "pre_floating": pre_floating, "seen": seen_ids}, f)
-    else:
-        pre_floating = set()
-        if os.path.exists(TILING_STATE_PATH):
-            try:
-                st = json.load(open(TILING_STATE_PATH))
-                pre_floating = set(st.get("pre_floating", []))
-                pid = st.get("pid")
-                if pid and _pid_alive(pid):
-                    os.kill(int(pid), signal.SIGTERM)
-            except Exception:
-                pass
-            try:
-                os.unlink(TILING_STATE_PATH)
-            except OSError:
-                pass
-
-        for c in _mango_clients():
-            cid = c.get("id")
-            if cid is None or cid in pre_floating:
-                continue
-            if c.get("is_floating") and not c.get("is_scratchpad") and not c.get("is_fullscreen"):
-                run_cmd(["mmsg", "dispatch", "togglefloating", f"client,{cid}"], timeout=2)
-
-
-def run_float_watcher():
-    """Escucha mmsg watch all-clients (bloqueo por eventos, 0% CPU) y flota solo ventanas nuevas."""
-    seen = set()
-    if os.path.exists(TILING_STATE_PATH):
-        try:
-            seen = set(json.load(open(TILING_STATE_PATH)).get("seen", []))
-        except Exception:
-            pass
-
-    proc = subprocess.Popen(
-        ["mmsg", "watch", "all-clients"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        text=True,
-    )
-
-    def _stop(_sig, _frame):
-        try:
-            proc.terminate()
-        except Exception:
-            pass
-        sys.exit(0)
-
-    signal.signal(signal.SIGTERM, _stop)
-    signal.signal(signal.SIGINT, _stop)
-
-    assert proc.stdout is not None
-    for line in proc.stdout:
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            clients = json.loads(line).get("clients", [])
-        except Exception:
-            continue
-        current_ids = set()
-        for c in clients:
-            cid = c.get("id")
-            if cid is None:
-                continue
-            current_ids.add(cid)
-            if cid not in seen:
-                seen.add(cid)
-                if not c.get("is_floating") and not c.get("is_fullscreen") and not c.get("is_scratchpad"):
-                    run_cmd(["mmsg", "dispatch", "togglefloating", f"client,{cid}"], timeout=2)
-        seen &= current_ids
-    return 0
-
-
-# --- UI ---
+# --- Métricas de pantalla y CSS ---
 
 def get_monitor_metrics():
-    """Devuelve (mon_w, mon_h, scale_factor) relativos a la resolución lógica del monitor."""
     mon_w, mon_h = 1920, 1080
     try:
         disp = Gdk.Display.get_default()
@@ -860,7 +683,6 @@ def get_monitor_metrics():
                     mon_w, mon_h = geo.width, geo.height
     except Exception:
         pass
-    # Escala proporcional al alto del monitor respecto a 1080p (sin tope superior para 4K)
     scale = max(0.74, mon_h / 1080.0)
     return mon_w, mon_h, scale
 
@@ -880,35 +702,594 @@ class FixedWidthBox(Gtk.Box):
         return (self._fixed_width, self._fixed_width)
 
 
+# --- Daemon residente mono-hilo ---
+
+class QuickSettingsDaemon:
+    def __init__(self, lock_fd):
+        self._lock_fd = lock_fd
+        self._win = None
+        self._sock = None
+        self._sock_watch = 0
+        self._subscribers = {}  # fd -> (sock, watch_id)
+        self._css_provider = None
+        self._css_scale = None
+        self._cleanup_idle_id = 0
+
+        # Buses D-Bus abiertos bajo demanda (0 conexiones antes del 1.er clic)
+        self._sys_bus = None
+        self._ses_bus = None
+
+        # Capacidades estáticas detectadas una sola vez
+        self.has_screenshooter = bool(shutil.which("xfce4-screenshooter"))
+        self.has_xflock4 = bool(shutil.which("xflock4"))
+        self.has_pavucontrol = bool(shutil.which("pavucontrol"))
+        self.has_nm_editor = bool(shutil.which("nm-connection-editor"))
+        self.has_blueman = bool(shutil.which("blueman-manager"))
+        self.has_gamemode = bool(shutil.which("steamos-session-select"))
+        self.has_brightnessctl = bool(shutil.which("brightnessctl"))
+        self.xfpm_helper = shutil.which("xfpm-power-backlight-helper")
+        self.pkexec_bin = shutil.which("pkexec")
+        self.has_ddcutil = bool(shutil.which("ddcutil"))
+        self.has_mmsg = bool(shutil.which("mmsg"))
+        self.has_mango = False
+        self._mango_checked = False
+
+        # Caché ligera de último estado conocido (pintado instantáneo en 1.er frame)
+        self.cache = {
+            "wifi_on": False,
+            "ssid": "",
+            "bt_on": False,
+            "bt_conn": [],
+            "bt_adapter": "/org/bluez/hci0",
+            "dnd": False,
+            "vol": 0.5,
+            "muted": False,
+            "is_head": False,
+            "mic_vol": 0.5,
+            "mic_muted": False,
+            "default_sink": "",
+            "mango_sym": "DW",
+            "mango_lbl": "Dwindle",
+        }
+
+        # DDC/CI (solo si hay > 1 monitor)
+        self.ddc_displays = []
+        self._ddc_probing = False
+        self._setup_monitor_signals()
+
+        # Watcher integrado de modo flotante (mangowc) — 0 procesos Python extra
+        self._float_proc = None
+        self._float_stream = None
+        self._float_seen = set()
+        self._float_pre = set()
+        self.tiling_on = True
+        self._restore_tiling_state_if_any()
+
+        # Comprobación inicial no bloqueante de mangowc
+        if self.has_mmsg:
+            self._probe_mango_async()
+
+        self._start_ipc_server()
+        # Devolver al kernel la memoria temporal del compilador/arranque de Python
+        self._cleanup_idle_id = GLib.idle_add(self._post_close_cleanup)
+
+    def _setup_monitor_signals(self):
+        disp = Gdk.Display.get_default()
+        if disp is None:
+            return
+        disp.connect("monitor-added", lambda _d, _m: self.refresh_ddc_async())
+        disp.connect("monitor-removed", lambda _d, _m: self.refresh_ddc_async())
+        if disp.get_n_monitors() > 1:
+            GLib.idle_add(self.refresh_ddc_async)
+
+    def refresh_ddc_async(self):
+        disp = Gdk.Display.get_default()
+        if not self.has_ddcutil or disp is None or disp.get_n_monitors() <= 1:
+            self.ddc_displays = []
+            return False
+        if self._ddc_probing:
+            return False
+        i2c_devs = glob.glob("/dev/i2c-*")
+        if not any(os.access(d, os.R_OK | os.W_OK) for d in i2c_devs):
+            self.ddc_displays = []
+            return False
+        self._ddc_probing = True
+
+        def _done(rc, out, _err):
+            self._ddc_probing = False
+            disps = []
+            if rc == 0 and out:
+                for line in out.splitlines():
+                    s = line.strip()
+                    if s.startswith("Display "):
+                        parts = s.split()
+                        if len(parts) >= 2 and parts[1].isdigit():
+                            disps.append(parts[1])
+            self.ddc_displays = disps
+
+        run_cmd_async(["ddcutil", "detect", "--brief"], _done, timeout_ms=4000)
+        return False
+
+    def _probe_mango_async(self):
+        if not os.environ.get("MANGO_INSTANCE_SIGNATURE"):
+            socks = sorted(glob.glob(os.path.join(RUNTIME_DIR, "mango-*.sock")))
+            if socks:
+                os.environ["MANGO_INSTANCE_SIGNATURE"] = socks[-1]
+
+        def _done(rc, out, _err):
+            self._mango_checked = True
+            self.has_mango = (rc == 0 and "version" in out)
+            if self.has_mango:
+                run_cmd_async(["mmsg", "get", "all-monitors"], self._on_mango_layout_init, timeout_ms=2000)
+
+        run_cmd_async(["mmsg", "get", "version"], _done, timeout_ms=1500)
+
+    def _on_mango_layout_init(self, rc, out, _err):
+        if rc == 0 and out:
+            sym, lbl = parse_mango_layout(out)
+            self.cache["mango_sym"] = sym
+            self.cache["mango_lbl"] = lbl
+
+    # --- D-Bus bajo demanda ---
+
+    def sys_bus(self):
+        if self._sys_bus is None:
+            try:
+                self._sys_bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+            except Exception:
+                self._sys_bus = None
+        return self._sys_bus
+
+    def ses_bus(self):
+        if self._ses_bus is None:
+            try:
+                self._ses_bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+            except Exception:
+                self._ses_bus = None
+        return self._ses_bus
+
+    # --- CSS reutilizado (perezoso, un solo provider por daemon) ---
+
+    def ensure_css(self, scale):
+        if self._css_scale is not None and abs(self._css_scale - scale) < 1e-3:
+            return
+        self._css_scale = scale
+        repl = {
+            "__S2__": str(_sc(2, scale)),
+            "__S4__": str(_sc(4, scale)),
+            "__S5__": str(_sc(5, scale)),
+            "__S6__": str(_sc(6, scale)),
+            "__S7__": str(_sc(7, scale)),
+            "__S8__": str(_sc(8, scale)),
+            "__S10__": str(_sc(10, scale)),
+            "__S11__": str(_sc(11, scale)),
+            "__S12__": str(_sc(12, scale)),
+            "__S14__": str(_sc(14, scale)),
+            "__S28__": str(_sc(28, scale)),
+            "__S30__": str(_sc(30, scale)),
+            "__S34__": str(_sc(34, scale)),
+            "__S44__": str(_sc(44, scale)),
+            "__FS_BAT__": f"{max(9.5, 12.5 * scale):.1f}",
+            "__FS_TITLE__": f"{max(9.5, 12.0 * scale):.1f}",
+            "__FS_SUB__": f"{max(8.5, 10.5 * scale):.1f}",
+        }
+        css = CSS_TEMPLATE
+        for k, v in repl.items():
+            css = css.replace(k, v)
+        if self._css_provider is None:
+            self._css_provider = Gtk.CssProvider()
+            Gtk.StyleContext.add_provider_for_screen(
+                Gdk.Screen.get_default(),
+                self._css_provider,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+            )
+        self._css_provider.load_from_data(css.encode("utf-8"))
+
+    # --- Modo flotante integrado en GLib.MainLoop (0 procesos Python extra) ---
+
+    def _restore_tiling_state_if_any(self):
+        if not os.path.exists(TILING_STATE_PATH):
+            return
+        try:
+            with open(TILING_STATE_PATH, encoding="utf-8") as f:
+                st = json.load(f)
+            pid = st.get("pid")
+            if pid and pid != os.getpid():
+                try:
+                    os.kill(int(pid), 0)
+                    # Existe watcher antiguo externo: lo adoptamos parándolo y tomando control
+                    os.kill(int(pid), signal.SIGTERM)
+                except OSError:
+                    os.unlink(TILING_STATE_PATH)
+                    return
+            self._float_pre = set(st.get("pre_floating", []))
+            self._float_seen = set(st.get("seen", []))
+            self.tiling_on = False
+            self._start_float_watcher_async()
+        except Exception:
+            try:
+                os.unlink(TILING_STATE_PATH)
+            except OSError:
+                pass
+
+    def _start_float_watcher_async(self):
+        if self._float_proc is not None or not self.has_mmsg:
+            return
+        try:
+            self._float_proc = Gio.Subprocess.new(
+                ["mmsg", "watch", "all-clients"],
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE,
+            )
+            self._float_stream = Gio.DataInputStream.new(self._float_proc.get_stdout_pipe())
+            self._read_next_float_line()
+        except Exception:
+            self._float_proc = None
+            self._float_stream = None
+
+    def _read_next_float_line(self):
+        if self._float_stream is None:
+            return
+        self._float_stream.read_line_async(GLib.PRIORITY_DEFAULT, None, self._on_float_line)
+
+    def _on_float_line(self, stream, res):
+        if stream is not self._float_stream:
+            return
+        try:
+            line, _length = stream.read_line_finish_utf8(res)
+        except Exception:
+            self._stop_float_watcher()
+            return
+        if line is None:
+            self._stop_float_watcher()
+            return
+        line = line.strip()
+        if line:
+            try:
+                clients = json.loads(line).get("clients", [])
+                current_ids = set()
+                for c in clients:
+                    cid = c.get("id")
+                    if cid is None:
+                        continue
+                    current_ids.add(cid)
+                    if cid not in self._float_seen:
+                        self._float_seen.add(cid)
+                        if not c.get("is_floating") and not c.get("is_fullscreen") and not c.get("is_scratchpad"):
+                            spawn_fire_and_forget(["mmsg", "dispatch", "togglefloating", f"client,{cid}"])
+                self._float_seen &= current_ids
+            except Exception:
+                pass
+        self._read_next_float_line()
+
+    def _stop_float_watcher(self):
+        proc = self._float_proc
+        self._float_proc = None
+        self._float_stream = None
+        if proc is not None:
+            try:
+                proc.force_exit()
+            except Exception:
+                pass
+
+    def set_mango_tiling_async(self, enable, done_cb=None):
+        if not enable:
+            if not self.tiling_on:
+                if done_cb:
+                    done_cb()
+                return
+            self.tiling_on = False
+
+            def _got_clients(rc, out, _err):
+                clients = []
+                if rc == 0 and out:
+                    try:
+                        clients = json.loads(out).get("clients", [])
+                    except Exception:
+                        clients = []
+                pre_floating = []
+                seen_ids = []
+                for c in clients:
+                    cid = c.get("id")
+                    if cid is None:
+                        continue
+                    seen_ids.append(cid)
+                    if c.get("is_floating") or c.get("is_scratchpad") or c.get("is_fullscreen"):
+                        pre_floating.append(cid)
+                    elif not c.get("is_maximized"):
+                        spawn_fire_and_forget(["mmsg", "dispatch", "togglefloating", f"client,{cid}"])
+                self._float_pre = set(pre_floating)
+                self._float_seen = set(seen_ids)
+                try:
+                    os.makedirs(RUNTIME_DIR, exist_ok=True)
+                    with open(TILING_STATE_PATH, "w", encoding="utf-8") as f:
+                        json.dump({"pid": os.getpid(), "pre_floating": pre_floating, "seen": seen_ids}, f)
+                except Exception:
+                    pass
+                self._start_float_watcher_async()
+                if done_cb:
+                    done_cb()
+
+            run_cmd_async(["mmsg", "get", "all-clients"], _got_clients, timeout_ms=2000)
+        else:
+            self.tiling_on = True
+            self._stop_float_watcher()
+            pre_floating = set(self._float_pre)
+            self._float_pre.clear()
+            self._float_seen.clear()
+            try:
+                os.unlink(TILING_STATE_PATH)
+            except OSError:
+                pass
+
+            def _got_clients(rc, out, _err):
+                clients = []
+                if rc == 0 and out:
+                    try:
+                        clients = json.loads(out).get("clients", [])
+                    except Exception:
+                        clients = []
+                for c in clients:
+                    cid = c.get("id")
+                    if cid is None or cid in pre_floating:
+                        continue
+                    if c.get("is_floating") and not c.get("is_scratchpad") and not c.get("is_fullscreen"):
+                        spawn_fire_and_forget(["mmsg", "dispatch", "togglefloating", f"client,{cid}"])
+                if done_cb:
+                    done_cb()
+
+            run_cmd_async(["mmsg", "get", "all-clients"], _got_clients, timeout_ms=2000)
+
+    def set_mango_layout_global_async(self, name, done_cb=None):
+        def _got_mons(rc, out, _err):
+            mons = []
+            if rc == 0 and out:
+                try:
+                    mons = json.loads(out).get("monitors", [])
+                except Exception:
+                    mons = []
+            if len(mons) <= 1:
+                run_cmd_async(["mmsg", "dispatch", f"setlayout,{name}"], lambda *_: done_cb() if done_cb else None, timeout_ms=2000)
+                return
+
+            steps = []
+            for _ in range(len(mons)):
+                steps.append(["mmsg", "dispatch", f"setlayout,{name}"])
+                steps.append(["mmsg", "dispatch", "focusmon,right"])
+
+            def _run_step(idx):
+                if idx >= len(steps):
+                    if done_cb:
+                        done_cb()
+                    return
+                run_cmd_async(steps[idx], lambda *_: _run_step(idx + 1), timeout_ms=2000)
+
+            _run_step(0)
+
+        run_cmd_async(["mmsg", "get", "all-monitors"], _got_mons, timeout_ms=2000)
+
+    # --- IPC Unix (canal único: toggle/show/close/quit/subscribe) ---
+
+    def _start_ipc_server(self):
+        os.makedirs(RUNTIME_DIR, exist_ok=True)
+        try:
+            os.unlink(SOCK_PATH)
+        except OSError:
+            pass
+        self._sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self._sock.bind(SOCK_PATH)
+        self._sock.listen(8)
+        self._sock.setblocking(False)
+        self._sock_watch = GLib.io_add_watch(
+            self._sock.fileno(), GLib.IO_IN, self._on_ipc_accept
+        )
+
+    def _on_ipc_accept(self, _fd, _cond):
+        while True:
+            try:
+                conn, _ = self._sock.accept()
+            except BlockingIOError:
+                break
+            except OSError:
+                break
+            conn.setblocking(False)
+            fd = conn.fileno()
+            buf = bytearray()
+            wid = GLib.io_add_watch(
+                fd,
+                GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR,
+                self._on_client_data,
+                conn,
+                buf,
+            )
+            self._subscribers[fd] = [conn, wid, False]  # subscribed=False inicialmente
+        return True
+
+    def _drop_client(self, fd):
+        entry = self._subscribers.pop(fd, None)
+        if entry is None:
+            return
+        conn, wid, _sub = entry
+        if wid:
+            GLib.source_remove(wid)
+        try:
+            conn.close()
+        except OSError:
+            pass
+
+    def _on_client_data(self, fd, cond, conn, buf):
+        if cond & GLib.IO_IN:
+            try:
+                chunk = conn.recv(4096)
+            except BlockingIOError:
+                return True
+            except OSError:
+                self._drop_client(fd)
+                return False
+            if chunk:
+                buf.extend(chunk)
+                while b"\n" in buf:
+                    nl = buf.index(b"\n")
+                    raw = bytes(buf[:nl]).decode("utf-8", errors="ignore").strip()
+                    del buf[: nl + 1]
+                    if raw:
+                        self._handle_command(fd, raw)
+            else:
+                self._drop_client(fd)
+                return False
+        if cond & (GLib.IO_HUP | GLib.IO_ERR):
+            self._drop_client(fd)
+            return False
+        return fd in self._subscribers
+
+    def _handle_command(self, fd, raw):
+        parts = raw.split(" ", 1)
+        cmd = parts[0]
+        payload = None
+        if len(parts) == 2 and parts[1].startswith("{"):
+            try:
+                payload = json.loads(parts[1])
+            except Exception:
+                payload = None
+
+        if cmd == "subscribe":
+            entry = self._subscribers.get(fd)
+            if entry is not None:
+                entry[2] = True
+                self._send_state_to(fd, self._win is not None)
+        elif cmd == "toggle":
+            if self._win is not None:
+                self.close_window()
+            else:
+                self.open_window(payload)
+        elif cmd == "show":
+            if self._win is None:
+                self.open_window(payload)
+        elif cmd == "close":
+            self.close_window()
+        elif cmd == "quit":
+            self.quit_daemon()
+
+    def _send_state_to(self, fd, is_open):
+        entry = self._subscribers.get(fd)
+        if entry is None:
+            return
+        conn = entry[0]
+        try:
+            conn.sendall(b"1\n" if is_open else b"0\n")
+        except OSError:
+            self._drop_client(fd)
+
+    def _broadcast_open_state(self, is_open):
+        for fd, entry in list(self._subscribers.items()):
+            if entry[2]:
+                self._send_state_to(fd, is_open)
+
+    # --- Apertura / cierre de ventana ---
+
+    def _apply_hint(self, hint):
+        if not isinstance(hint, dict):
+            return
+        if "wifi_on" in hint:
+            self.cache["wifi_on"] = bool(hint["wifi_on"])
+        if "bt_on" in hint:
+            self.cache["bt_on"] = bool(hint["bt_on"])
+        if "vol_pct" in hint:
+            self.cache["vol"] = max(0.0, min(1.5, int(hint["vol_pct"]) / 100.0))
+        if "muted" in hint:
+            self.cache["muted"] = bool(hint["muted"])
+        if "is_head" in hint:
+            self.cache["is_head"] = bool(hint["is_head"])
+
+    def open_window(self, hint=None):
+        if self._cleanup_idle_id:
+            GLib.source_remove(self._cleanup_idle_id)
+            self._cleanup_idle_id = 0
+        if self._win is not None:
+            return
+        self._apply_hint(hint)
+        self._win = QuickSettingsWindow(self)
+        self._win.show_all()
+        self._broadcast_open_state(True)
+
+    def close_window(self):
+        if self._win is not None:
+            self._win.close_clean()
+
+    def on_window_destroyed(self, win):
+        if self._win is win:
+            self._win = None
+        self._broadcast_open_state(False)
+        if not self._cleanup_idle_id:
+            self._cleanup_idle_id = GLib.idle_add(self._post_close_cleanup)
+
+    def _post_close_cleanup(self):
+        self._cleanup_idle_id = 0
+        if self._win is None:
+            gc.collect()
+            if _LIBC is not None:
+                _LIBC.malloc_trim(0)
+        return False
+
+    def quit_daemon(self):
+        self._stop_float_watcher()
+        if self._win is not None:
+            self._win.close_clean()
+        for fd in list(self._subscribers.keys()):
+            self._drop_client(fd)
+        if self._sock_watch:
+            GLib.source_remove(self._sock_watch)
+            self._sock_watch = 0
+        if self._sock is not None:
+            try:
+                self._sock.close()
+            except OSError:
+                pass
+            self._sock = None
+        try:
+            os.unlink(SOCK_PATH)
+        except OSError:
+            pass
+        Gtk.main_quit()
+
+
+# --- Ventana efímera (0 subprocesos síncronos en __init__) ---
+
 class QuickSettingsWindow(Gtk.Window):
-    def __init__(self):
+    def __init__(self, daemon):
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
+        self._daemon = daemon
         self._closing = False
+        self._alive = True
         self._vol_debounce = None
         self._mic_debounce = None
         self._bl_debounce = None
         self._ddc_debounce = None
-        self._ddc_displays = []
         self._updating_vol = False
         self._updating_mic = False
         self._updating_bl = False
         self._active_submenu = None
         self._submenu_arrows = {}
-        self._default_sink = ""
+
+        # Estado inicial desde caché del daemon (0 subprocesos síncronos)
+        c = daemon.cache
+        self._wifi_on = c["wifi_on"]
+        self._bt_on = c["bt_on"]
+        self._dnd = c["dnd"]
+        self._muted = c["muted"]
+        self._mic_muted = c["mic_muted"]
+        self._is_head = c["is_head"]
+        self._default_sink = c["default_sink"]
+
         self._bl_info = find_backlight()
         self._profile_info = get_power_profile()
-        self._has_gamemode = bool(shutil.which("steamos-session-select"))
-        self._has_mango = has_mango()
-        self._tiling_on = not is_tiling_off()
         self._mango_style = read_mango_border()
         self._mon_w, self._mon_h, self._ui_scale = get_monitor_metrics()
         self._card_width = max(_sc(384, self._ui_scale), int(round(self._mon_w * 0.20)))
         self._submenu_max_h = max(140, int(round(self._mon_h * 0.26)))
 
         self._setup_layer_shell()
-        self._apply_css()
+        daemon.ensure_css(self._ui_scale)
         self._build_ui()
-        self._start_ipc_server()
         self._refresh_async()
 
     def _setup_layer_shell(self):
@@ -935,39 +1316,10 @@ class QuickSettingsWindow(Gtk.Window):
         self.connect("key-press-event", self._on_key_press)
         self.connect("destroy", self._on_destroy)
 
-    def _apply_css(self):
-        s = self._ui_scale
-        repl = {
-            "__S2__": str(_sc(2, s)),
-            "__S4__": str(_sc(4, s)),
-            "__S5__": str(_sc(5, s)),
-            "__S6__": str(_sc(6, s)),
-            "__S7__": str(_sc(7, s)),
-            "__S8__": str(_sc(8, s)),
-            "__S10__": str(_sc(10, s)),
-            "__S11__": str(_sc(11, s)),
-            "__S12__": str(_sc(12, s)),
-            "__S14__": str(_sc(14, s)),
-            "__S28__": str(_sc(28, s)),
-            "__S30__": str(_sc(30, s)),
-            "__S34__": str(_sc(34, s)),
-            "__S44__": str(_sc(44, s)),
-            "__FS_BAT__": f"{max(9.5, 12.5 * s):.1f}",
-            "__FS_TITLE__": f"{max(9.5, 12.0 * s):.1f}",
-            "__FS_SUB__": f"{max(8.5, 10.5 * s):.1f}",
-        }
-        css = CSS_TEMPLATE
-        for k, v in repl.items():
-            css = css.replace(k, v)
-        provider = Gtk.CssProvider()
-        provider.load_from_data(css.encode("utf-8"))
-        Gtk.StyleContext.add_provider_for_screen(
-            Gdk.Screen.get_default(),
-            provider,
-            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
-        )
-
     def _build_ui(self):
+        d = self._daemon
+        c = d.cache
+
         backdrop = Gtk.EventBox()
         backdrop.get_style_context().add_class("qs-backdrop")
         backdrop.set_visible_window(True)
@@ -988,7 +1340,11 @@ class QuickSettingsWindow(Gtk.Window):
         card_eb.connect("button-press-event", lambda _w, _e: True)
         outer.pack_start(card_eb, False, False, 0)
 
-        self.card = FixedWidthBox(self._card_width, orientation=Gtk.Orientation.VERTICAL, spacing=_sc(10, self._ui_scale))
+        self.card = FixedWidthBox(
+            self._card_width,
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=_sc(10, self._ui_scale),
+        )
         self.card.get_style_context().add_class("qs-card")
         card_eb.add(self.card)
 
@@ -1013,7 +1369,7 @@ class QuickSettingsWindow(Gtk.Window):
 
         header.pack_start(Gtk.Box(), True, True, 0)
 
-        if shutil.which("xfce4-screenshooter"):
+        if d.has_screenshooter:
             btn_shot = self._circle_btn("applets-screenshooter-symbolic", "Captura de pantalla")
             btn_shot.connect("clicked", lambda _b: self._launch_and_close(["xfce4-screenshooter"]))
             header.pack_start(btn_shot, False, False, 0)
@@ -1022,7 +1378,7 @@ class QuickSettingsWindow(Gtk.Window):
         btn_cfg.connect("clicked", lambda _b: self._launch_and_close(["xfce4-settings-manager"]))
         header.pack_start(btn_cfg, False, False, 0)
 
-        if shutil.which("xflock4"):
+        if d.has_xflock4:
             btn_lock = self._circle_btn("system-lock-screen-symbolic", "Bloquear pantalla")
             btn_lock.connect("clicked", lambda _b: self._launch_and_close(["xflock4"]))
             header.pack_start(btn_lock, False, False, 0)
@@ -1130,33 +1486,35 @@ class QuickSettingsWindow(Gtk.Window):
         sep2.get_style_context().add_class("qs-section-sep")
         self.card.pack_start(sep2, False, False, 0)
 
-        # 3. Rejilla de botones (Fila 1: Wi-Fi + Bluetooth)
-        row1 = Gtk.Grid(column_homogeneous=True, column_spacing=10)
-        self.card.pack_start(row1, False, False, 0)
+        # 3. Rejilla dinámica de botones 2xN (si es impar, la 2.ª columna queda vacía sin estirar el tile)
+        tiles = []
 
+        wifi_sub = c["ssid"] if (c["wifi_on"] and c["ssid"]) else ("Activado" if c["wifi_on"] else "Desactivado")
         self.tile_wifi, self.lbl_wifi_sub, self.ico_wifi = self._make_split_tile(
-            "network-wireless-symbolic", "Wi-Fi", "Comprobando…",
+            "network-wireless-symbolic", "Wi-Fi", wifi_sub,
             self._on_wifi_toggle, lambda _b: self._toggle_submenu("wifi"),
             submenu_key="wifi",
         )
+        self._set_tile_active(self.tile_wifi, c["wifi_on"])
+        self.scr_wifi, self.box_wifi = self._make_submenu_box()
+        tiles.append((self.tile_wifi, [self.scr_wifi]))
+
+        bt_conn = c["bt_conn"]
+        if c["bt_on"] and bt_conn:
+            bt_sub = bt_conn[0][1]
+            bt_ico = "bluetooth-paired-symbolic"
+        else:
+            bt_sub = "Activado" if c["bt_on"] else "Desactivado"
+            bt_ico = "bluetooth-active-symbolic" if c["bt_on"] else "bluetooth-disabled-symbolic"
         self.tile_bt, self.lbl_bt_sub, self.ico_bt = self._make_split_tile(
-            "bluetooth-active-symbolic", "Bluetooth", "Comprobando…",
+            bt_ico, "Bluetooth", bt_sub,
             self._on_bt_toggle, lambda _b: self._toggle_submenu("bt"),
             submenu_key="bt",
         )
-        row1.attach(self.tile_wifi, 0, 0, 1, 1)
-        row1.attach(self.tile_bt, 1, 0, 1, 1)
-
-        self.scr_wifi, self.box_wifi = self._make_submenu_box()
-        self.card.pack_start(self.scr_wifi, False, False, 0)
+        self._set_tile_active(self.tile_bt, c["bt_on"])
         self.scr_bt, self.box_bt = self._make_submenu_box()
-        self.card.pack_start(self.scr_bt, False, False, 0)
+        tiles.append((self.tile_bt, [self.scr_bt]))
 
-        # Fila 2: Energía (si existe) + No molestar
-        row2 = Gtk.Grid(column_homogeneous=True, column_spacing=10)
-        self.card.pack_start(row2, False, False, 0)
-
-        col = 0
         if self._profile_info is not None:
             cur_p, _, _ = self._profile_info
             self.tile_perf, self.lbl_perf_sub, _ = self._make_split_tile(
@@ -1167,55 +1525,51 @@ class QuickSettingsWindow(Gtk.Window):
             )
             if cur_p in ("performance", "custom"):
                 self.tile_perf.get_style_context().add_class("active")
-            row2.attach(self.tile_perf, col, 0, 1, 1)
-            col += 1
+            self.scr_profile, self.box_profile = self._make_submenu_box()
+            tiles.append((self.tile_perf, [self.scr_profile]))
 
         self.tile_dnd, self.ico_dnd = self._make_simple_tile(
             "notifications-disabled-symbolic", "No molestar", self._on_dnd_toggle,
         )
-        row2.attach(self.tile_dnd, col, 0, 1, 1)
-        col += 1
+        self._set_tile_active(self.tile_dnd, c["dnd"])
+        tiles.append((self.tile_dnd, []))
 
-        if self._profile_info is not None:
-            self.scr_profile, self.box_profile = self._make_submenu_box()
-            self.card.pack_start(self.scr_profile, False, False, 0)
+        if d.has_mango:
+            sub_txt = c["mango_lbl"] if d.tiling_on else "Flotante"
+            self.tile_mosaic, self.lbl_mosaic_sub, _ = self._make_split_tile(
+                "view-grid-symbolic", "Mosaico", sub_txt,
+                self._on_mosaic_toggle, lambda _b: self._toggle_submenu("mosaic"),
+                submenu_key="mosaic",
+            )
+            self._set_tile_active(self.tile_mosaic, d.tiling_on)
+            self.scr_mosaic, self.box_mosaic = self._make_submenu_box()
+            tiles.append((self.tile_mosaic, [self.scr_mosaic]))
 
-        # Fila 3: Mosaico (mangowc) + Modo Juego (si existen)
-        if self._has_mango or (col < 2 and self._has_gamemode) or self._has_gamemode:
-            row3 = Gtk.Grid(column_homogeneous=True, column_spacing=10)
-            r3_col = 0
-            if self._has_mango:
-                sym, lbl_lay = mango_active_layout()
-                self._mango_layout_sym = sym
-                sub_txt = lbl_lay if self._tiling_on else "Flotante"
-                self.tile_mosaic, self.lbl_mosaic_sub, _ = self._make_split_tile(
-                    "view-grid-symbolic", "Mosaico", sub_txt,
-                    self._on_mosaic_toggle, lambda _b: self._toggle_submenu("mosaic"),
-                    submenu_key="mosaic",
-                )
-                self._set_tile_active(self.tile_mosaic, self._tiling_on)
-                row3.attach(self.tile_mosaic, r3_col, 0, 1, 1)
-                r3_col += 1
+        if d.has_gamemode:
+            tile_gm, _ = self._make_simple_tile(
+                "input-gaming-symbolic", "Modo Juego",
+                lambda _b: self._launch_and_close(["steamos-session-select", "gamescope"]),
+            )
+            tiles.append((tile_gm, []))
 
-            if self._has_gamemode:
-                tile_gm, _ = self._make_simple_tile(
-                    "input-gaming-symbolic", "Modo Juego",
-                    lambda _b: self._launch_and_close(["steamos-session-select", "gamescope"]),
-                )
-                row3.attach(tile_gm, r3_col, 0, 1, 1)
-                r3_col += 1
+        for idx in range(0, len(tiles), 2):
+            row = Gtk.Grid(column_homogeneous=True, column_spacing=10)
+            tile_l, subs_l = tiles[idx]
+            row.attach(tile_l, 0, 0, 1, 1)
+            subs_row = list(subs_l)
+            if idx + 1 < len(tiles):
+                tile_r, subs_r = tiles[idx + 1]
+                row.attach(tile_r, 1, 0, 1, 1)
+                subs_row.extend(subs_r)
+            else:
+                row.attach(Gtk.Box(), 1, 0, 1, 1)
+            self.card.pack_start(row, False, False, 0)
+            for scr in subs_row:
+                self.card.pack_start(scr, False, False, 0)
 
-            if r3_col > 0:
-                self.card.pack_start(row3, False, False, 0)
-            if self._has_mango:
-                self.scr_mosaic, self.box_mosaic = self._make_submenu_box()
-                self.card.pack_start(self.scr_mosaic, False, False, 0)
-
-        # Lectura instantánea de volumen y micrófono
-        vol, muted = get_wp_volume("@DEFAULT_AUDIO_SINK@")
-        self._set_vol_ui(vol, muted)
-        mvol, mmuted = get_wp_volume("@DEFAULT_AUDIO_SOURCE@")
-        self._set_mic_ui(mvol, mmuted)
+        # Pintado instantáneo de sliders desde caché (refresco real llega en paralelo)
+        self._set_vol_ui(c["vol"], c["muted"])
+        self._set_mic_ui(c["mic_vol"], c["mic_muted"])
 
     def _circle_btn(self, icon_name, tooltip):
         btn = Gtk.Button()
@@ -1301,25 +1655,126 @@ class QuickSettingsWindow(Gtk.Window):
         else:
             ctx.remove_class("active")
 
-    # --- Refresco inicial asíncrono ---
+    # --- Refresco asíncrono en paralelo (Gio.DBus + Gio.Subprocess, 0 hilos) ---
 
     def _refresh_async(self):
-        def worker():
-            wifi_on, ssid = get_wifi_state()
-            bt_on, bt_conn = get_bt_state()
-            dnd = get_dnd()
-            _, def_sink = list_audio_sinks()
-            ddc_disps = detect_ddc_displays()
-            GLib.idle_add(self._apply_initial_state, wifi_on, ssid, bt_on, bt_conn, dnd, def_sink, ddc_disps)
+        self._refresh_wifi_dbus()
+        self._refresh_bt_dbus()
+        self._refresh_dnd_dbus()
+        self._refresh_audio_async()
+        if self._daemon.has_mango:
+            run_cmd_async(["mmsg", "get", "all-monitors"], self._on_mango_layout_refreshed, timeout_ms=2000)
 
-        threading.Thread(target=worker, daemon=True).start()
+    def _refresh_wifi_dbus(self, done_cb=None):
+        bus = self._daemon.sys_bus()
+        if bus is None:
+            if done_cb:
+                done_cb(self._wifi_on, self._daemon.cache["ssid"])
+            return
 
-    def _apply_initial_state(self, wifi_on, ssid, bt_on, bt_conn, dnd, def_sink, ddc_disps):
-        self._ddc_displays = ddc_disps
+        def _on_nm(_conn, res):
+            try:
+                props = bus.call_finish(res).unpack()[0]
+            except Exception:
+                if done_cb:
+                    done_cb(self._wifi_on, self._daemon.cache["ssid"])
+                return
+            wifi_on = bool(props.get("WirelessEnabled", False))
+            ac_paths = props.get("ActiveConnections", []) if wifi_on else []
+            if not ac_paths:
+                self._apply_wifi_state(wifi_on, "")
+                if done_cb:
+                    done_cb(wifi_on, "")
+                return
+
+            pending = {"n": len(ac_paths), "found": ""}
+
+            def _on_ac(_c2, res2):
+                try:
+                    ac = bus.call_finish(res2).unpack()[0]
+                    if not pending["found"] and ac.get("Type") == "802-11-wireless":
+                        pending["found"] = ac.get("Id", "")
+                except Exception:
+                    pass
+                pending["n"] -= 1
+                if pending["n"] == 0:
+                    self._apply_wifi_state(wifi_on, pending["found"])
+                    if done_cb:
+                        done_cb(wifi_on, pending["found"])
+
+            for ac_path in ac_paths:
+                bus.call(
+                    "org.freedesktop.NetworkManager", ac_path,
+                    "org.freedesktop.DBus.Properties", "GetAll",
+                    GLib.Variant("(s)", ("org.freedesktop.NetworkManager.Connection.Active",)),
+                    GLib.VariantType("(a{sv})"), Gio.DBusCallFlags.NONE, 500, None, _on_ac,
+                )
+
+        bus.call(
+            "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager",
+            "org.freedesktop.DBus.Properties", "GetAll",
+            GLib.Variant("(s)", ("org.freedesktop.NetworkManager",)),
+            GLib.VariantType("(a{sv})"), Gio.DBusCallFlags.NONE, 500, None, _on_nm,
+        )
+
+    def _apply_wifi_state(self, wifi_on, ssid):
+        self._daemon.cache["wifi_on"] = wifi_on
+        self._daemon.cache["ssid"] = ssid
+        if not self._alive:
+            return
         self._wifi_on = wifi_on
         self._set_tile_active(self.tile_wifi, wifi_on)
         self.lbl_wifi_sub.set_text(ssid if (wifi_on and ssid) else ("Activado" if wifi_on else "Desactivado"))
 
+    def _refresh_bt_dbus(self, done_cb=None):
+        bus = self._daemon.sys_bus()
+        if bus is None:
+            if done_cb:
+                done_cb(self._bt_on, self._daemon.cache["bt_conn"], [])
+            return
+
+        def _on_bt(_conn, res):
+            try:
+                objs = bus.call_finish(res).unpack()[0]
+            except Exception:
+                if done_cb:
+                    done_cb(self._bt_on, self._daemon.cache["bt_conn"], [])
+                return
+            powered = False
+            adapter_path = self._daemon.cache["bt_adapter"]
+            connected = []
+            paired = []
+            for path, ifaces in objs.items():
+                ad = ifaces.get("org.bluez.Adapter1")
+                if ad is not None:
+                    adapter_path = path
+                    if ad.get("Powered", False):
+                        powered = True
+                dev = ifaces.get("org.bluez.Device1")
+                if dev is not None:
+                    mac = dev.get("Address", "")
+                    name = dev.get("Alias") or dev.get("Name") or mac
+                    is_conn = bool(dev.get("Connected", False))
+                    if is_conn:
+                        connected.append((mac, name))
+                    if dev.get("Paired", False):
+                        paired.append({"mac": mac, "name": name, "connected": is_conn, "path": path})
+            paired.sort(key=lambda d: (not d["connected"], d["name"].lower()))
+            self._daemon.cache["bt_adapter"] = adapter_path
+            self._apply_bt_state(powered, connected)
+            if done_cb:
+                done_cb(powered, connected, paired)
+
+        bus.call(
+            "org.bluez", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects",
+            None, GLib.VariantType("(a{oa{sa{sv}}})"), Gio.DBusCallFlags.NONE, 500, None, _on_bt,
+        )
+
+    def _apply_bt_state(self, bt_on, bt_conn):
+        self._daemon.cache["bt_on"] = bt_on
+        self._daemon.cache["bt_conn"] = bt_conn
+        if not self._alive:
+            return
         self._bt_on = bt_on
         self._set_tile_active(self.tile_bt, bt_on)
         if bt_on and bt_conn:
@@ -1332,24 +1787,75 @@ class QuickSettingsWindow(Gtk.Window):
                 Gtk.IconSize.MENU,
             )
 
-        self._dnd = dnd
-        self._set_tile_active(self.tile_dnd, dnd)
+    def _refresh_dnd_dbus(self):
+        bus = self._daemon.ses_bus()
+        if bus is None:
+            return
 
-        self._default_sink = def_sink
-        vol, muted = get_wp_volume("@DEFAULT_AUDIO_SINK@")
-        self._set_vol_ui(vol, muted)
-        return False
+        def _on_dnd(_conn, res):
+            dnd = False
+            try:
+                val = bus.call_finish(res).unpack()[0]
+                dnd = bool(val)
+            except Exception:
+                dnd = False
+            self._daemon.cache["dnd"] = dnd
+            if self._alive:
+                self._dnd = dnd
+                self._set_tile_active(self.tile_dnd, dnd)
 
-    # --- Volumen, micrófono y brillo ---
+        bus.call(
+            "org.xfce.Xfconf", "/org/xfce/Xfconf", "org.xfce.Xfconf", "GetProperty",
+            GLib.Variant("(ss)", ("xfce4-notifyd", "/do-not-disturb")),
+            GLib.VariantType("(v)"), Gio.DBusCallFlags.NONE, 500, None, _on_dnd,
+        )
 
-    def _set_vol_ui(self, vol, muted):
-        self._updating_vol = True
-        self.vol_scale.set_value(round(min(1.0, vol) * 100))
-        self._updating_vol = False
+    def _refresh_audio_async(self):
+        def _on_sink(rc, out, _err):
+            if rc == 0:
+                self._default_sink = out
+                self._daemon.cache["default_sink"] = out
+                low = out.lower()
+                self._is_head = ("bluez" in low or "head" in low)
+                self._daemon.cache["is_head"] = self._is_head
+                if self._alive:
+                    self._update_vol_icon(self._daemon.cache["vol"], self._muted)
 
+        def _on_vol(rc, out, _err):
+            if rc == 0 and out:
+                vol, muted = parse_wp_volume(out)
+                self._daemon.cache["vol"] = vol
+                self._daemon.cache["muted"] = muted
+                if self._alive:
+                    self._set_vol_ui(vol, muted)
+
+        def _on_mic(rc, out, _err):
+            if rc == 0 and out:
+                vol, muted = parse_wp_volume(out)
+                self._daemon.cache["mic_vol"] = vol
+                self._daemon.cache["mic_muted"] = muted
+                if self._alive:
+                    self._set_mic_ui(vol, muted)
+
+        run_cmd_async(["pactl", "get-default-sink"], _on_sink, timeout_ms=2000)
+        run_cmd_async(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"], _on_vol, timeout_ms=2000)
+        run_cmd_async(["wpctl", "get-volume", "@DEFAULT_AUDIO_SOURCE@"], _on_mic, timeout_ms=2000)
+
+    def _on_mango_layout_refreshed(self, rc, out, _err):
+        if rc != 0 or not out:
+            return
+        sym, lbl = parse_mango_layout(out)
+        self._daemon.cache["mango_sym"] = sym
+        self._daemon.cache["mango_lbl"] = lbl
+        if self._alive and hasattr(self, "lbl_mosaic_sub"):
+            self.lbl_mosaic_sub.set_text(lbl if self._daemon.tiling_on else "Flotante")
+
+    # --- Volumen, micrófono y brillo (sin bloqueos síncronos) ---
+
+    def _update_vol_icon(self, vol, muted):
         if muted or vol <= 0.001:
             ico = "audio-volume-muted-symbolic"
-        elif "bluez" in self._default_sink or "head" in self._default_sink.lower():
+        elif self._is_head or "bluez" in self._default_sink or "head" in self._default_sink.lower():
             ico = "audio-headphones-symbolic"
         elif vol < 0.35:
             ico = "audio-volume-low-symbolic"
@@ -1359,10 +1865,25 @@ class QuickSettingsWindow(Gtk.Window):
             ico = "audio-volume-high-symbolic"
         self.vol_icon.set_from_icon_name(ico, Gtk.IconSize.MENU)
 
+    def _set_vol_ui(self, vol, muted):
+        self._muted = muted
+        self._updating_vol = True
+        self.vol_scale.set_value(round(min(1.0, vol) * 100))
+        self._updating_vol = False
+        self._update_vol_icon(vol, muted)
+
     def _on_mute_toggle(self, _btn):
-        run_cmd(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
-        vol, muted = get_wp_volume("@DEFAULT_AUDIO_SINK@")
-        self._set_vol_ui(vol, muted)
+        def _after(_rc, _out, _err):
+            run_cmd_async(
+                ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"],
+                lambda r, o, _e: (
+                    self._daemon.cache.update(zip(("vol", "muted"), parse_wp_volume(o))),
+                    self._alive and self._set_vol_ui(*parse_wp_volume(o)),
+                ) if r == 0 and o else None,
+                timeout_ms=2000,
+            )
+
+        run_cmd_async(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"], _after, timeout_ms=2000)
 
     def _on_vol_changed(self, scale):
         if self._updating_vol:
@@ -1374,26 +1895,35 @@ class QuickSettingsWindow(Gtk.Window):
 
     def _apply_vol(self, val):
         self._vol_debounce = None
-        run_cmd(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0"])
-        run_cmd(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{val}%"])
-        self._set_vol_ui(val / 100.0, False)
+        if self._muted:
+            spawn_fire_and_forget(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0"])
+            self._muted = False
+            self._daemon.cache["muted"] = False
+        spawn_fire_and_forget(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{val}%"])
+        self._daemon.cache["vol"] = val / 100.0
+        self._update_vol_icon(val / 100.0, False)
         return False
 
     def _set_mic_ui(self, vol, muted):
+        self._mic_muted = muted
         self._updating_mic = True
         self.mic_scale.set_value(round(min(1.0, vol) * 100))
         self._updating_mic = False
-
-        if muted or vol <= 0.001:
-            ico = "microphone-sensitivity-muted-symbolic"
-        else:
-            ico = "audio-input-microphone-symbolic"
+        ico = "microphone-sensitivity-muted-symbolic" if (muted or vol <= 0.001) else "audio-input-microphone-symbolic"
         self.mic_icon.set_from_icon_name(ico, Gtk.IconSize.MENU)
 
     def _on_mic_mute_toggle(self, _btn):
-        run_cmd(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
-        vol, muted = get_wp_volume("@DEFAULT_AUDIO_SOURCE@")
-        self._set_mic_ui(vol, muted)
+        def _after(_rc, _out, _err):
+            run_cmd_async(
+                ["wpctl", "get-volume", "@DEFAULT_AUDIO_SOURCE@"],
+                lambda r, o, _e: (
+                    self._daemon.cache.update(zip(("mic_vol", "mic_muted"), parse_wp_volume(o))),
+                    self._alive and self._set_mic_ui(*parse_wp_volume(o)),
+                ) if r == 0 and o else None,
+                timeout_ms=2000,
+            )
+
+        run_cmd_async(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"], _after, timeout_ms=2000)
 
     def _on_mic_changed(self, scale):
         if self._updating_mic:
@@ -1405,9 +1935,14 @@ class QuickSettingsWindow(Gtk.Window):
 
     def _apply_mic(self, val):
         self._mic_debounce = None
-        run_cmd(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "0"])
-        run_cmd(["wpctl", "set-volume", "@DEFAULT_AUDIO_SOURCE@", f"{val}%"])
-        self._set_mic_ui(val / 100.0, False)
+        if self._mic_muted:
+            spawn_fire_and_forget(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "0"])
+            self._mic_muted = False
+            self._daemon.cache["mic_muted"] = False
+        spawn_fire_and_forget(["wpctl", "set-volume", "@DEFAULT_AUDIO_SOURCE@", f"{val}%"])
+        self._daemon.cache["mic_vol"] = val / 100.0
+        ico = "microphone-sensitivity-muted-symbolic" if val <= 0 else "audio-input-microphone-symbolic"
+        self.mic_icon.set_from_icon_name(ico, Gtk.IconSize.MENU)
         return False
 
     def _on_bl_changed(self, scale):
@@ -1417,7 +1952,7 @@ class QuickSettingsWindow(Gtk.Window):
         if self._bl_debounce:
             GLib.source_remove(self._bl_debounce)
         self._bl_debounce = GLib.timeout_add(65, self._apply_bl, val)
-        if self._ddc_displays:
+        if self._daemon.ddc_displays:
             if self._ddc_debounce:
                 GLib.source_remove(self._ddc_debounce)
             self._ddc_debounce = GLib.timeout_add(220, self._apply_ddc, val)
@@ -1425,79 +1960,96 @@ class QuickSettingsWindow(Gtk.Window):
     def _apply_bl(self, val):
         self._bl_debounce = None
         _, _, mx = self._bl_info
-        threading.Thread(target=set_backlight_pct, args=(val, mx), daemon=True).start()
+        if self._daemon.has_brightnessctl:
+            spawn_fire_and_forget(["brightnessctl", "set", f"{int(round(val))}%"])
+        elif self._daemon.xfpm_helper and self._daemon.pkexec_bin:
+            raw = max(1, min(mx, int(round((val / 100.0) * mx))))
+            spawn_fire_and_forget([self._daemon.pkexec_bin, self._daemon.xfpm_helper, "--set-brightness", str(raw)])
         return False
 
     def _apply_ddc(self, val):
         self._ddc_debounce = None
-        disps = list(self._ddc_displays)
-        threading.Thread(target=set_ddc_brightness_pct, args=(disps, val), daemon=True).start()
+        v_str = str(max(0, min(100, int(round(val)))))
+        for disp in self._daemon.ddc_displays:
+            spawn_fire_and_forget(["ddcutil", "--display", disp, "--noverify", "setvcp", "10", v_str])
         return False
 
-    # --- Toggles rápidos ---
+    # --- Toggles rápidos (D-Bus asíncrono, 0 subprocesos) ---
 
     def _on_wifi_toggle(self, _btn):
-        target = not getattr(self, "_wifi_on", False)
+        target = not self._wifi_on
         self._wifi_on = target
+        self._daemon.cache["wifi_on"] = target
         self._set_tile_active(self.tile_wifi, target)
         self.lbl_wifi_sub.set_text("Activando…" if target else "Desactivado")
 
-        def worker():
-            run_cmd(["nmcli", "radio", "wifi", "on" if target else "off"])
-            wifi_on, ssid = get_wifi_state()
-            GLib.idle_add(self._update_wifi_ui, wifi_on, ssid)
+        bus = self._daemon.sys_bus()
+        if bus is not None:
+            def _on_set(_c, res):
+                try:
+                    bus.call_finish(res)
+                except Exception:
+                    pass
+                self._refresh_wifi_dbus()
 
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _update_wifi_ui(self, wifi_on, ssid):
-        self._wifi_on = wifi_on
-        self._set_tile_active(self.tile_wifi, wifi_on)
-        self.lbl_wifi_sub.set_text(ssid if (wifi_on and ssid) else ("Activado" if wifi_on else "Desactivado"))
-        return False
+            bus.call(
+                "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager",
+                "org.freedesktop.DBus.Properties", "Set",
+                GLib.Variant("(ssv)", ("org.freedesktop.NetworkManager", "WirelessEnabled", GLib.Variant("b", target))),
+                None, Gio.DBusCallFlags.NONE, 1500, None, _on_set,
+            )
+        else:
+            run_cmd_async(["nmcli", "radio", "wifi", "on" if target else "off"], lambda *_: self._refresh_wifi_dbus())
 
     def _on_bt_toggle(self, _btn):
-        target = not getattr(self, "_bt_on", False)
+        target = not self._bt_on
         self._bt_on = target
+        self._daemon.cache["bt_on"] = target
         self._set_tile_active(self.tile_bt, target)
         self.lbl_bt_sub.set_text("Activando…" if target else "Desactivado")
 
-        def worker():
-            run_cmd(["bluetoothctl", "power", "on" if target else "off"])
-            bt_on, bt_conn = get_bt_state()
-            GLib.idle_add(self._update_bt_ui, bt_on, bt_conn)
+        bus = self._daemon.sys_bus()
+        adapter = self._daemon.cache["bt_adapter"]
+        if bus is not None and adapter:
+            def _on_set(_c, res):
+                try:
+                    bus.call_finish(res)
+                except Exception:
+                    pass
+                self._refresh_bt_dbus()
 
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _update_bt_ui(self, bt_on, bt_conn):
-        self._bt_on = bt_on
-        self._set_tile_active(self.tile_bt, bt_on)
-        if bt_on and bt_conn:
-            self.lbl_bt_sub.set_text(bt_conn[0][1])
-            self.ico_bt.set_from_icon_name("bluetooth-paired-symbolic", Gtk.IconSize.MENU)
-        else:
-            self.lbl_bt_sub.set_text("Activado" if bt_on else "Desactivado")
-            self.ico_bt.set_from_icon_name(
-                "bluetooth-active-symbolic" if bt_on else "bluetooth-disabled-symbolic",
-                Gtk.IconSize.MENU,
+            bus.call(
+                "org.bluez", adapter, "org.freedesktop.DBus.Properties", "Set",
+                GLib.Variant("(ssv)", ("org.bluez.Adapter1", "Powered", GLib.Variant("b", target))),
+                None, Gio.DBusCallFlags.NONE, 2000, None, _on_set,
             )
-        return False
+        else:
+            run_cmd_async(["bluetoothctl", "power", "on" if target else "off"], lambda *_: self._refresh_bt_dbus())
 
     def _on_dnd_toggle(self, _btn):
-        target = not getattr(self, "_dnd", False)
+        target = not self._dnd
         self._dnd = target
+        self._daemon.cache["dnd"] = target
         self._set_tile_active(self.tile_dnd, target)
-        threading.Thread(target=set_dnd, args=(target,), daemon=True).start()
+
+        bus = self._daemon.ses_bus()
+        if bus is not None:
+            bus.call(
+                "org.xfce.Xfconf", "/org/xfce/Xfconf", "org.xfce.Xfconf", "SetProperty",
+                GLib.Variant("(ssv)", ("xfce4-notifyd", "/do-not-disturb", GLib.Variant("b", target))),
+                None, Gio.DBusCallFlags.NONE, 1000, None, None,
+            )
+        else:
+            spawn_fire_and_forget([
+                "xfconf-query", "-c", "xfce4-notifyd", "-p", "/do-not-disturb",
+                "-n", "-t", "bool", "-s", "true" if target else "false",
+            ])
 
     def _on_mosaic_toggle(self, _btn):
-        target = not self._tiling_on
-        self._tiling_on = target
+        target = not self._daemon.tiling_on
         self._set_tile_active(self.tile_mosaic, target)
-        if target:
-            _, lbl_lay = mango_active_layout()
-            self.lbl_mosaic_sub.set_text(lbl_lay)
-        else:
-            self.lbl_mosaic_sub.set_text("Flotante")
-        threading.Thread(target=set_mango_tiling, args=(target,), daemon=True).start()
+        self.lbl_mosaic_sub.set_text(self._daemon.cache["mango_lbl"] if target else "Flotante")
+        self._daemon.set_mango_tiling_async(target)
 
     # --- Submenús inline ---
 
@@ -1511,7 +2063,7 @@ class QuickSettingsWindow(Gtk.Window):
         }
         if self._profile_info is not None:
             subs["profile"] = (self.scr_profile, self.box_profile)
-        if self._has_mango:
+        if self._daemon.has_mango:
             subs["mosaic"] = (self.scr_mosaic, self.box_mosaic)
         return subs
 
@@ -1597,7 +2149,7 @@ class QuickSettingsWindow(Gtk.Window):
             ("system-shutdown-symbolic", "Apagar", ["loginctl", "poweroff"]),
             ("system-log-out-symbolic", "Cerrar sesión", ["xfce4-session-logout", "--logout"]),
         ]
-        if self._has_gamemode:
+        if self._daemon.has_gamemode:
             items.insert(0, ("input-gaming-symbolic", "Volver a Modo Juego", ["steamos-session-select", "gamescope"]))
         for ico, txt, cmd in items:
             b = self._sub_button(ico, txt)
@@ -1615,11 +2167,16 @@ class QuickSettingsWindow(Gtk.Window):
         if box.get_visible():
             box.foreach(lambda w: w.show_all())
 
-        def worker():
-            sinks, def_sink = list_audio_sinks()
-            GLib.idle_add(self._render_audio, box, sinks, def_sink)
+        res_data = {"def": None, "list": None}
 
-        threading.Thread(target=worker, daemon=True).start()
+        def _try_render():
+            if not self._alive or res_data["def"] is None or res_data["list"] is None:
+                return
+            sinks = parse_audio_sinks(res_data["list"], res_data["def"])
+            self._render_audio(box, sinks, res_data["def"])
+
+        run_cmd_async(["pactl", "get-default-sink"], lambda _r, o, _e: (res_data.__setitem__("def", o), _try_render()), timeout_ms=2000)
+        run_cmd_async(["pactl", "list", "sinks"], lambda r, o, _e: (res_data.__setitem__("list", o if r == 0 else ""), _try_render()), timeout_ms=2000)
 
     def _render_audio(self, box, sinks, def_sink):
         self._clear_box(box)
@@ -1630,7 +2187,7 @@ class QuickSettingsWindow(Gtk.Window):
             b = self._sub_button(ico, s.get("desc", s["name"]), selected=sel, right_icon="object-select-symbolic" if sel else None)
             b.connect("clicked", self._on_select_sink, s["name"], box)
             box.pack_start(b, False, False, 0)
-        if shutil.which("pavucontrol"):
+        if self._daemon.has_pavucontrol:
             sep = Gtk.Box()
             sep.get_style_context().add_class("qs-sub-sep")
             box.pack_start(sep, False, False, 0)
@@ -1639,14 +2196,21 @@ class QuickSettingsWindow(Gtk.Window):
             box.pack_start(cfg, False, False, 0)
         if box.get_visible():
             box.foreach(lambda w: w.show_all())
-        return False
 
     def _on_select_sink(self, _btn, sink_name, box):
-        run_cmd(["pactl", "set-default-sink", sink_name])
         self._default_sink = sink_name
-        vol, muted = get_wp_volume("@DEFAULT_AUDIO_SINK@")
-        self._set_vol_ui(vol, muted)
-        self._populate_audio(box)
+        self._daemon.cache["default_sink"] = sink_name
+        low = sink_name.lower()
+        self._is_head = ("bluez" in low or "head" in low)
+        self._daemon.cache["is_head"] = self._is_head
+
+        def _after(_rc, _out, _err):
+            if not self._alive:
+                return
+            self._refresh_audio_async()
+            self._populate_audio(box)
+
+        run_cmd_async(["pactl", "set-default-sink", sink_name], _after, timeout_ms=2000)
 
     def _populate_mic(self, box):
         self._clear_box(box)
@@ -1657,11 +2221,16 @@ class QuickSettingsWindow(Gtk.Window):
         if box.get_visible():
             box.foreach(lambda w: w.show_all())
 
-        def worker():
-            sources, def_src = list_audio_sources()
-            GLib.idle_add(self._render_mic, box, sources, def_src)
+        res_data = {"def": None, "list": None}
 
-        threading.Thread(target=worker, daemon=True).start()
+        def _try_render():
+            if not self._alive or res_data["def"] is None or res_data["list"] is None:
+                return
+            sources = parse_audio_sources(res_data["list"])
+            self._render_mic(box, sources, res_data["def"])
+
+        run_cmd_async(["pactl", "get-default-source"], lambda _r, o, _e: (res_data.__setitem__("def", o), _try_render()), timeout_ms=2000)
+        run_cmd_async(["pactl", "list", "sources"], lambda r, o, _e: (res_data.__setitem__("list", o if r == 0 else ""), _try_render()), timeout_ms=2000)
 
     def _render_mic(self, box, sources, def_src):
         self._clear_box(box)
@@ -1683,13 +2252,15 @@ class QuickSettingsWindow(Gtk.Window):
                 box.pack_start(b, False, False, 0)
         if box.get_visible():
             box.foreach(lambda w: w.show_all())
-        return False
 
     def _on_select_source(self, _btn, src_name, box):
-        run_cmd(["pactl", "set-default-source", src_name])
-        mvol, mmuted = get_wp_volume("@DEFAULT_AUDIO_SOURCE@")
-        self._set_mic_ui(mvol, mmuted)
-        self._populate_mic(box)
+        def _after(_rc, _out, _err):
+            if not self._alive:
+                return
+            self._refresh_audio_async()
+            self._populate_mic(box)
+
+        run_cmd_async(["pactl", "set-default-source", src_name], _after, timeout_ms=2000)
 
     def _populate_wifi(self, box, rescan=False):
         self._clear_box(box)
@@ -1700,14 +2271,30 @@ class QuickSettingsWindow(Gtk.Window):
         if box.get_visible():
             box.foreach(lambda w: w.show_all())
 
-        def worker():
-            wifi_on, ssid = get_wifi_state()
-            nets = list_wifi_networks(rescan=rescan) if wifi_on else []
-            saved = get_saved_wifi_ssids() if wifi_on else set()
-            GLib.idle_add(self._update_wifi_ui, wifi_on, ssid)
-            GLib.idle_add(self._render_wifi, box, nets, wifi_on, saved)
+        def _after_state(wifi_on, _ssid):
+            if not self._alive:
+                return
+            if not wifi_on:
+                self._render_wifi(box, [], wifi_on=False, saved=set())
+                return
+            st = {"nets": None, "saved": None}
 
-        threading.Thread(target=worker, daemon=True).start()
+            def _try():
+                if not self._alive or st["nets"] is None or st["saved"] is None:
+                    return
+                self._render_wifi(box, st["nets"], wifi_on=True, saved=st["saved"])
+
+            cmd = ["nmcli", "-t", "-f", "ACTIVE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list"]
+            if not rescan:
+                cmd += ["--rescan", "no"]
+            run_cmd_async(cmd, lambda r, o, _e: (st.__setitem__("nets", parse_wifi_networks(o) if r == 0 else []), _try()), timeout_ms=10000)
+            run_cmd_async(
+                ["nmcli", "-t", "-f", "TYPE,NAME", "connection", "show"],
+                lambda r, o, _e: (st.__setitem__("saved", parse_saved_wifi_ssids(o) if r == 0 else set()), _try()),
+                timeout_ms=3000,
+            )
+
+        self._refresh_wifi_dbus(_after_state)
 
     def _render_wifi(self, box, nets, wifi_on=True, saved=None):
         saved = saved or set()
@@ -1744,13 +2331,12 @@ class QuickSettingsWindow(Gtk.Window):
             btn_scan = self._sub_button("view-refresh-symbolic", "Escanear de nuevo")
             btn_scan.connect("clicked", lambda _b: self._populate_wifi(box, rescan=True))
             box.pack_start(btn_scan, False, False, 0)
-        if shutil.which("nm-connection-editor"):
+        if self._daemon.has_nm_editor:
             btn_ed = self._sub_button("emblem-system-symbolic", "Configuración de red…")
             btn_ed.connect("clicked", lambda _b: self._launch_and_close(["nm-connection-editor"]))
             box.pack_start(btn_ed, False, False, 0)
         if box.get_visible():
             box.foreach(lambda w: w.show_all())
-        return False
 
     def _on_wifi_row_click(self, _btn, net, saved, box):
         if net["active"]:
@@ -1799,25 +2385,23 @@ class QuickSettingsWindow(Gtk.Window):
 
     def _connect_wifi(self, ssid, password, box):
         self.lbl_wifi_sub.set_text("Conectando…")
+        cmd = ["nmcli", "dev", "wifi", "connect", ssid]
+        if password:
+            cmd += ["password", password]
 
-        def worker():
-            cmd = ["nmcli", "dev", "wifi", "connect", ssid]
-            if password:
-                cmd += ["password", password]
-            rc, _out, err = run_cmd(cmd, timeout=20)
-            wifi_on, cur = get_wifi_state()
-            GLib.idle_add(self._update_wifi_ui, wifi_on, cur)
+        def _after(rc, _out, err):
+            if not self._alive:
+                return
+            self._refresh_wifi_dbus()
             if rc != 0 and password is not None:
                 msg = "No se pudo conectar (revisa la contraseña)"
                 if err:
                     msg = f"Error: {err.splitlines()[0][:60]}"
-                GLib.idle_add(self._show_wifi_password_prompt, box, ssid, msg)
+                self._show_wifi_password_prompt(box, ssid, msg)
                 return
-            nets = list_wifi_networks(rescan=False) if wifi_on else []
-            saved = get_saved_wifi_ssids() if wifi_on else set()
-            GLib.idle_add(self._render_wifi, box, nets, wifi_on, saved)
+            self._populate_wifi(box, rescan=False)
 
-        threading.Thread(target=worker, daemon=True).start()
+        run_cmd_async(cmd, _after, timeout_ms=20000)
 
     def _populate_bt(self, box):
         self._clear_box(box)
@@ -1828,11 +2412,7 @@ class QuickSettingsWindow(Gtk.Window):
         if box.get_visible():
             box.foreach(lambda w: w.show_all())
 
-        def worker():
-            devs = list_bt_devices()
-            GLib.idle_add(self._render_bt, box, devs)
-
-        threading.Thread(target=worker, daemon=True).start()
+        self._refresh_bt_dbus(lambda _p, _c, devs: self._alive and self._render_bt(box, devs))
 
     def _render_bt(self, box, devs):
         self._clear_box(box)
@@ -1849,10 +2429,10 @@ class QuickSettingsWindow(Gtk.Window):
                     selected=d["connected"],
                     right_icon="object-select-symbolic" if d["connected"] else None,
                 )
-                b.connect("clicked", self._on_toggle_bt_dev, d["mac"], d["connected"], box)
+                b.connect("clicked", self._on_toggle_bt_dev, d, box)
                 box.pack_start(b, False, False, 0)
 
-        if shutil.which("blueman-manager"):
+        if self._daemon.has_blueman:
             sep = Gtk.Box()
             sep.get_style_context().add_class("qs-sub-sep")
             box.pack_start(sep, False, False, 0)
@@ -1861,19 +2441,30 @@ class QuickSettingsWindow(Gtk.Window):
             box.pack_start(cfg, False, False, 0)
         if box.get_visible():
             box.foreach(lambda w: w.show_all())
-        return False
 
-    def _on_toggle_bt_dev(self, _btn, mac, is_conn, box):
+    def _on_toggle_bt_dev(self, _btn, dev, box):
+        is_conn = dev["connected"]
         self.lbl_bt_sub.set_text("Desconectando…" if is_conn else "Conectando…")
+        bus = self._daemon.sys_bus()
+        method = "Disconnect" if is_conn else "Connect"
+        if bus is not None and dev.get("path"):
+            def _done(_c, res):
+                try:
+                    bus.call_finish(res)
+                except Exception:
+                    pass
+                self._refresh_bt_dbus(lambda _p, _co, devs: self._alive and self._render_bt(box, devs))
 
-        def worker():
-            run_cmd(["bluetoothctl", "disconnect" if is_conn else "connect", mac], timeout=12)
-            bt_on, bt_conn = get_bt_state()
-            GLib.idle_add(self._update_bt_ui, bt_on, bt_conn)
-            devs = list_bt_devices()
-            GLib.idle_add(self._render_bt, box, devs)
-
-        threading.Thread(target=worker, daemon=True).start()
+            bus.call(
+                "org.bluez", dev["path"], "org.bluez.Device1", method,
+                None, None, Gio.DBusCallFlags.NONE, 12000, None, _done,
+            )
+        else:
+            run_cmd_async(
+                ["bluetoothctl", "disconnect" if is_conn else "connect", dev["mac"]],
+                lambda *_: self._refresh_bt_dbus(lambda _p, _co, devs: self._alive and self._render_bt(box, devs)),
+                timeout_ms=12000,
+            )
 
     def _populate_profile(self, box):
         self._clear_box(box)
@@ -1915,10 +2506,10 @@ class QuickSettingsWindow(Gtk.Window):
     def _populate_mosaic(self, box):
         self._clear_box(box)
         self._sub_header(box, "view-grid-symbolic", "Diseño de ventanas")
-        cur_sym, _ = mango_active_layout()
-        self._mango_layout_sym = cur_sym
+        cur_sym = self._daemon.cache["mango_sym"]
+        tiling_on = self._daemon.tiling_on
         for sym, name, label in MANGO_LAYOUTS:
-            sel = self._tiling_on and sym == cur_sym
+            sel = tiling_on and sym == cur_sym
             b = self._sub_button(
                 "view-grid-symbolic", label,
                 selected=sel,
@@ -1927,7 +2518,7 @@ class QuickSettingsWindow(Gtk.Window):
             b.connect("clicked", self._on_select_layout, sym, name, label, box)
             box.pack_start(b, False, False, 0)
 
-        sel_fl = not self._tiling_on
+        sel_fl = not tiling_on
         b_fl = self._sub_button(
             "window-restore-symbolic", "Flotante",
             selected=sel_fl,
@@ -1939,86 +2530,108 @@ class QuickSettingsWindow(Gtk.Window):
             box.foreach(lambda w: w.show_all())
 
     def _on_select_floating(self, _btn, box):
-        if self._tiling_on:
-            self._tiling_on = False
+        if self._daemon.tiling_on:
             self._set_tile_active(self.tile_mosaic, False)
             self.lbl_mosaic_sub.set_text("Flotante")
-            threading.Thread(target=set_mango_tiling, args=(False,), daemon=True).start()
-        self._populate_mosaic(box)
+            self._daemon.set_mango_tiling_async(False, lambda: self._alive and self._populate_mosaic(box))
+        else:
+            self._populate_mosaic(box)
 
     def _on_select_layout(self, _btn, sym, name, label, box):
-        if not self._tiling_on:
-            self._tiling_on = True
-            self._set_tile_active(self.tile_mosaic, True)
-            set_mango_tiling(True)
-        set_mango_layout_global(name)
-        self._mango_layout_sym = sym
+        self._daemon.cache["mango_sym"] = sym
+        self._daemon.cache["mango_lbl"] = label
+        self._set_tile_active(self.tile_mosaic, True)
         self.lbl_mosaic_sub.set_text(label)
-        self._populate_mosaic(box)
+
+        def _apply_layout():
+            self._daemon.set_mango_layout_global_async(
+                name, lambda: self._alive and self._populate_mosaic(box)
+            )
+
+        if not self._daemon.tiling_on:
+            self._daemon.set_mango_tiling_async(True, _apply_layout)
+        else:
+            _apply_layout()
 
     # --- Eventos y ciclo de vida ---
 
     def _launch_and_close(self, cmd):
         spawn_detached(cmd)
-        self._close_clean()
+        self.close_clean()
 
     def _on_backdrop_click(self, _widget, _event):
-        self._close_clean()
+        self.close_clean()
         return True
 
     def _on_key_press(self, _widget, event):
         if event.keyval == Gdk.KEY_Escape:
-            self._close_clean()
+            self.close_clean()
             return True
         return False
 
-    def _start_ipc_server(self):
-        os.makedirs(RUNTIME_DIR, exist_ok=True)
-        try:
-            os.unlink(SOCK_PATH)
-        except OSError:
-            pass
-        self._sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        self._sock.bind(SOCK_PATH)
-        self._sock.listen(4)
-        self._sock.setblocking(False)
-        GLib.io_add_watch(self._sock.fileno(), GLib.IO_IN, self._on_ipc_accept)
-
-    def _on_ipc_accept(self, _fd, _cond):
-        try:
-            conn, _ = self._sock.accept()
-            conn.close()
-        except OSError:
-            pass
-        self._close_clean()
-        return False
-
-    def _close_clean(self):
+    def close_clean(self):
         if self._closing:
             return
         self._closing = True
+        self._alive = False
+        for attr in ("_vol_debounce", "_mic_debounce", "_bl_debounce", "_ddc_debounce"):
+            tid = getattr(self, attr, None)
+            if tid:
+                GLib.source_remove(tid)
+                setattr(self, attr, None)
         self.destroy()
 
     def _on_destroy(self, _widget):
-        try:
-            self._sock.close()
-        except Exception:
-            pass
-        try:
-            os.unlink(SOCK_PATH)
-        except OSError:
-            pass
-        Gtk.main_quit()
+        self._alive = False
+        self._daemon.on_window_destroyed(self)
+
+
+def _acquire_daemon_lock(blocking=False):
+    os.makedirs(RUNTIME_DIR, exist_ok=True)
+    fd = os.open(LOCK_PATH, os.O_CREAT | os.O_RDWR, 0o600)
+    flags = fcntl.LOCK_EX if blocking else (fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        fcntl.flock(fd, flags)
+        return fd
+    except BlockingIOError:
+        os.close(fd)
+        return None
 
 
 def main():
-    if "--float-watcher" in sys.argv:
-        return run_float_watcher()
-    if try_toggle_existing():
+    replace = "--replace" in sys.argv
+    daemon_only = "--daemon" in sys.argv
+
+    if replace:
+        _send_sock_cmd("quit\n")
+        signal.alarm(2)
+        lock_fd = _acquire_daemon_lock(blocking=True)
+        signal.alarm(0)
+    else:
+        lock_fd = _acquire_daemon_lock(blocking=False)
+
+    if lock_fd is None:
+        # Otro daemon ya tiene el lock: si nos llamaron para abrir, intentamos toggle
+        if not daemon_only:
+            _send_sock_cmd("toggle\n")
         return 0
-    win = QuickSettingsWindow()
-    win.show_all()
+
+    daemon = QuickSettingsDaemon(lock_fd)
+
+    def _on_sig(_sig, _frame):
+        GLib.idle_add(daemon.quit_daemon)
+
+    signal.signal(signal.SIGTERM, _on_sig)
+    signal.signal(signal.SIGINT, _on_sig)
+
+    if not daemon_only:
+        daemon.open_window()
+
     Gtk.main()
+    try:
+        os.close(lock_fd)
+    except OSError:
+        pass
     return 0
 
 

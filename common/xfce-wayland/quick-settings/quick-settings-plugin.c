@@ -2,10 +2,12 @@
  * quick-settings-plugin.c — Plugin nativo de xfce4-panel (API 2.0, GTK3)
  * Píldora dinámica estilo GNOME/Xfce (Red + Bluetooth + Volumen + Batería),
  * 100 % guiada por eventos (D-Bus UPower/NetworkManager/BlueZ + pactl subscribe).
- * Clic izquierdo: toggle de xfce-quick-settings.
+ * Clic izquierdo: toggle instantáneo vía socket Unix a xfce-quick-settings --daemon.
  * Rueda: volumen ±5 %. Clic central: silenciar.
  */
 
+#include <errno.h>
+#include <fcntl.h>
 #include <gtk/gtk.h>
 #include <gio/gio.h>
 #include <libxfce4panel/libxfce4panel.h>
@@ -13,6 +15,10 @@
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
+#include <sys/time.h>
+#include <sys/un.h>
+#include <unistd.h>
 
 typedef struct {
     XfcePanelPlugin *plugin;
@@ -37,11 +43,26 @@ typedef struct {
     guint pactl_watch;
     GFileMonitor *pulse_mon;
     guint pactl_retry_id;
-    GFileMonitor *sock_mon;
+
+    /* Canal AF_UNIX único con xfce-quick-settings --daemon */
     char *sock_path;
+    int daemon_fd;
+    GIOChannel *daemon_ch;
+    guint daemon_watch;
+    guint prewarm_idle_id;
+
     guint vol_debounce_id;
     guint nm_debounce_id;
     guint bt_debounce_id;
+
+    /* Estado entero cacheado para empujarlo en "toggle {...}" (inmune a LC_NUMERIC) */
+    gboolean alive;
+    int wifi_on;
+    int bt_on;
+    int bt_conn;
+    int vol_pct;
+    int muted;
+    int is_head;
 } QSPlugin;
 
 static void spawn_bg(const char *const argv[]) {
@@ -50,62 +71,219 @@ static void spawn_bg(const char *const argv[]) {
                   NULL, NULL, NULL, NULL);
 }
 
-static char *run_sync_out(const char *const argv[]) {
+static void spawn_quick_settings(gboolean daemon_only) {
+    const char *home = g_get_home_dir();
+    char *local_bin = g_build_filename(home, ".local", "bin", "xfce-quick-settings", NULL);
+    const char *prog = g_file_test(local_bin, G_FILE_TEST_IS_EXECUTABLE) ? local_bin : "xfce-quick-settings";
+
+    gchar **envp = g_get_environ();
+    envp = g_environ_setenv(envp, "MALLOC_ARENA_MAX", "2", TRUE);
+    envp = g_environ_setenv(envp, "MALLOC_TRIM_THRESHOLD_", "65536", TRUE);
+
+    const char *argv_daemon[] = {prog, "--daemon", NULL};
+    const char *argv_show[]   = {prog, NULL};
+    g_spawn_async(NULL,
+                  (gchar **)(daemon_only ? argv_daemon : argv_show),
+                  envp,
+                  G_SPAWN_SEARCH_PATH | G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL,
+                  NULL, NULL, NULL, NULL);
+
+    g_strfreev(envp);
+    g_free(local_bin);
+}
+
+/* --- Canal AF_UNIX único con el daemon --- */
+
+static void disconnect_daemon(QSPlugin *qs) {
+    if (qs->daemon_watch) {
+        g_source_remove(qs->daemon_watch);
+        qs->daemon_watch = 0;
+    }
+    if (qs->daemon_ch) {
+        g_io_channel_unref(qs->daemon_ch);
+        qs->daemon_ch = NULL;
+        qs->daemon_fd = -1;
+    } else if (qs->daemon_fd >= 0) {
+        close(qs->daemon_fd);
+        qs->daemon_fd = -1;
+    }
+    if (qs->alive && qs->button) {
+        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(qs->button), FALSE);
+    }
+}
+
+static gboolean on_daemon_io(GIOChannel *source, GIOCondition cond, gpointer data) {
+    QSPlugin *qs = (QSPlugin *)data;
+    if (cond & (G_IO_HUP | G_IO_ERR | G_IO_NVAL)) {
+        disconnect_daemon(qs);
+        return G_SOURCE_REMOVE;
+    }
+    for (;;) {
+        gchar *line = NULL;
+        gsize len = 0;
+        GIOStatus st = g_io_channel_read_line(source, &line, &len, NULL, NULL);
+        if (st == G_IO_STATUS_NORMAL && line) {
+            if (line[0] == '1') {
+                gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(qs->button), TRUE);
+            } else if (line[0] == '0') {
+                gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(qs->button), FALSE);
+            }
+            g_free(line);
+        } else if (st == G_IO_STATUS_AGAIN) {
+            break;
+        } else {
+            g_free(line);
+            disconnect_daemon(qs);
+            return G_SOURCE_REMOVE;
+        }
+    }
+    return G_SOURCE_CONTINUE;
+}
+
+static gboolean send_all_fd(int fd, const char *buf, size_t len) {
+    size_t off = 0;
+    while (off < len) {
+        ssize_t n = send(fd, buf + off, len - off, MSG_NOSIGNAL);
+        if (n < 0) {
+            if (errno == EINTR)
+                continue;
+            return FALSE;
+        }
+        if (n == 0)
+            return FALSE;
+        off += (size_t)n;
+    }
+    return TRUE;
+}
+
+static gboolean connect_daemon(QSPlugin *qs) {
+    if (qs->daemon_fd >= 0)
+        return TRUE;
+    if (!qs->sock_path || !*qs->sock_path)
+        return FALSE;
+
+    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0)
+        return FALSE;
+
+    struct timeval tv = {.tv_sec = 0, .tv_usec = 150000};
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+
+    struct sockaddr_un addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sun_family = AF_UNIX;
+    if (strlen(qs->sock_path) >= sizeof(addr.sun_path)) {
+        close(fd);
+        return FALSE;
+    }
+    strncpy(addr.sun_path, qs->sock_path, sizeof(addr.sun_path) - 1);
+
+    if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
+        close(fd);
+        return FALSE;
+    }
+
+    if (!send_all_fd(fd, "subscribe\n", 10)) {
+        close(fd);
+        return FALSE;
+    }
+
+    int flags = fcntl(fd, F_GETFL, 0);
+    if (flags >= 0)
+        fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+
+    qs->daemon_fd = fd;
+    qs->daemon_ch = g_io_channel_unix_new(fd);
+    g_io_channel_set_close_on_unref(qs->daemon_ch, TRUE);
+    g_io_channel_set_encoding(qs->daemon_ch, NULL, NULL);
+    g_io_channel_set_flags(qs->daemon_ch, G_IO_FLAG_NONBLOCK, NULL);
+    qs->daemon_watch = g_io_add_watch(qs->daemon_ch, G_IO_IN | G_IO_HUP | G_IO_ERR,
+                                      on_daemon_io, qs);
+    return TRUE;
+}
+
+static gboolean prewarm_daemon_idle(gpointer data) {
+    QSPlugin *qs = (QSPlugin *)data;
+    qs->prewarm_idle_id = 0;
+    if (!qs->alive)
+        return G_SOURCE_REMOVE;
+    if (!connect_daemon(qs)) {
+        spawn_quick_settings(TRUE);
+    }
+    return G_SOURCE_REMOVE;
+}
+
+/* --- Volumen asíncrono (wpctl / pactl sin bloquear xfce4-panel) --- */
+
+static void apply_volume_icon(QSPlugin *qs) {
+    if (!qs->alive || !qs->ico_vol)
+        return;
+    const char *icon = "audio-volume-high-symbolic";
+    if (qs->muted || qs->vol_pct <= 0) {
+        icon = "audio-volume-muted-symbolic";
+    } else if (qs->is_head) {
+        icon = "audio-headphones-symbolic";
+    } else if (qs->vol_pct < 35) {
+        icon = "audio-volume-low-symbolic";
+    } else if (qs->vol_pct < 70) {
+        icon = "audio-volume-medium-symbolic";
+    }
+    gtk_image_set_from_icon_name(GTK_IMAGE(qs->ico_vol), icon, GTK_ICON_SIZE_MENU);
+}
+
+static void on_wpctl_done(GObject *src, GAsyncResult *res, gpointer data) {
+    QSPlugin *qs = (QSPlugin *)data;
     gchar *out = NULL;
-    gint status = 0;
-    if (g_spawn_sync(NULL, (gchar **)argv, NULL,
-                     G_SPAWN_SEARCH_PATH | G_SPAWN_STDERR_TO_DEV_NULL,
-                     NULL, NULL, &out, NULL, &status, NULL)) {
-        if (status == 0 && out) {
-            return g_strstrip(out);
+    if (g_subprocess_communicate_utf8_finish(G_SUBPROCESS(src), res, &out, NULL, NULL) && out) {
+        if (qs->alive) {
+            qs->muted = (strstr(out, "[MUTED]") != NULL) ? 1 : 0;
+            char *p = strstr(out, "Volume:");
+            if (p) {
+                double vol = g_ascii_strtod(p + 7, NULL);
+                if (vol < 0.0) vol = 0.0;
+                if (vol > 1.5) vol = 1.5;
+                qs->vol_pct = (int)lround(vol * 100.0);
+            }
+            apply_volume_icon(qs);
         }
         g_free(out);
     }
-    return NULL;
 }
 
-/* --- Volumen (wpctl / pactl) --- */
+static void on_pactl_sink_done(GObject *src, GAsyncResult *res, gpointer data) {
+    QSPlugin *qs = (QSPlugin *)data;
+    gchar *out = NULL;
+    if (g_subprocess_communicate_utf8_finish(G_SUBPROCESS(src), res, &out, NULL, NULL) && out) {
+        if (qs->alive) {
+            char *low = g_ascii_strdown(out, -1);
+            qs->is_head = (strstr(low, "bluez") || strstr(low, "head")) ? 1 : 0;
+            g_free(low);
+            apply_volume_icon(qs);
+        }
+        g_free(out);
+    }
+}
 
 static gboolean update_volume_cb(gpointer data) {
     QSPlugin *qs = (QSPlugin *)data;
     qs->vol_debounce_id = 0;
 
-    const char *const vol_argv[] = {"wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@", NULL};
-    char *vout = run_sync_out(vol_argv);
-    double vol = 0.0;
-    gboolean muted = FALSE;
-    if (vout) {
-        if (strstr(vout, "[MUTED]") != NULL)
-            muted = TRUE;
-        char *p = strstr(vout, "Volume:");
-        if (p)
-            vol = g_ascii_strtod(p + 7, NULL);
-        g_free(vout);
+    GSubprocess *p_vol = g_subprocess_new(
+        G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_SILENCE,
+        NULL, "wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@", NULL);
+    if (p_vol) {
+        g_subprocess_communicate_utf8_async(p_vol, NULL, NULL, on_wpctl_done, qs);
+        g_object_unref(p_vol);
     }
 
-    const char *const sink_argv[] = {"pactl", "get-default-sink", NULL};
-    char *sout = run_sync_out(sink_argv);
-    gboolean is_head = FALSE;
-    if (sout) {
-        char *low = g_ascii_strdown(sout, -1);
-        if (strstr(low, "bluez") || strstr(low, "head"))
-            is_head = TRUE;
-        g_free(low);
-        g_free(sout);
+    GSubprocess *p_sink = g_subprocess_new(
+        G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_SILENCE,
+        NULL, "pactl", "get-default-sink", NULL);
+    if (p_sink) {
+        g_subprocess_communicate_utf8_async(p_sink, NULL, NULL, on_pactl_sink_done, qs);
+        g_object_unref(p_sink);
     }
 
-    const char *icon = "audio-volume-high-symbolic";
-    if (muted || vol <= 0.001) {
-        icon = "audio-volume-muted-symbolic";
-    } else if (is_head) {
-        icon = "audio-headphones-symbolic";
-    } else if (vol < 0.35) {
-        icon = "audio-volume-low-symbolic";
-    } else if (vol < 0.70) {
-        icon = "audio-volume-medium-symbolic";
-    }
-
-    gtk_image_set_from_icon_name(GTK_IMAGE(qs->ico_vol), icon, GTK_ICON_SIZE_MENU);
     return G_SOURCE_REMOVE;
 }
 
@@ -162,7 +340,6 @@ static void start_pactl_watch(QSPlugin *qs) {
     if (qs->pactl_watch != 0)
         return;
 
-    /* Esperar a que pipewire-pulse haya creado su socket antes de lanzar pactl subscribe */
     const char *rdir = g_get_user_runtime_dir();
     if (rdir && *rdir) {
         char *psock = g_build_filename(rdir, "pulse", "native", NULL);
@@ -305,7 +482,9 @@ static gboolean update_network_cb(gpointer data) {
         GVariant *v_pt = g_variant_lookup_value(dict, "PrimaryConnectionType", G_VARIANT_TYPE_STRING);
         if (v_pt) { ptype = g_variant_get_string(v_pt, NULL); }
 
-        if (state >= 60) { /* NM_STATE_CONNECTED_SITE / GLOBAL */
+        qs->wifi_on = wifi_en ? 1 : 0;
+
+        if (state >= 60) {
             if (strstr(ptype, "wireless"))
                 icon = "network-wireless-symbolic";
             else if (strstr(ptype, "ethernet"))
@@ -389,6 +568,9 @@ static gboolean update_bt_cb(gpointer data) {
         g_variant_unref(res);
     }
 
+    qs->bt_on = powered ? 1 : 0;
+    qs->bt_conn = any_connected ? 1 : 0;
+
     if (powered) {
         const char *bt_ico = any_connected ? "bluetooth-paired-symbolic" : "bluetooth-active-symbolic";
         gtk_image_set_from_icon_name(GTK_IMAGE(qs->ico_bt), bt_ico, GTK_ICON_SIZE_MENU);
@@ -428,35 +610,25 @@ static void on_dbus_owner_changed(GDBusConnection *conn, const gchar *sender,
     }
 }
 
-static void sync_open_state(QSPlugin *qs) {
-    if (!qs->sock_path)
-        return;
-    gboolean open = g_file_test(qs->sock_path, G_FILE_TEST_EXISTS);
-    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(qs->button), open);
-}
-
-static void on_sock_changed(GFileMonitor *mon, GFile *file, GFile *other,
-                            GFileMonitorEvent ev, gpointer data) {
-    (void)mon; (void)file; (void)other; (void)ev;
-    sync_open_state((QSPlugin *)data);
-}
-
 /* --- Interacción del botón --- */
 
 static gboolean on_button_press(GtkWidget *w, GdkEventButton *ev, gpointer data) {
     (void)w;
     QSPlugin *qs = (QSPlugin *)data;
     if (ev->button == 1) {
-        const char *home = g_get_home_dir();
-        char *local_bin = g_build_filename(home, ".local", "bin", "xfce-quick-settings", NULL);
-        if (g_file_test(local_bin, G_FILE_TEST_IS_EXECUTABLE)) {
-            const char *const argv[] = {local_bin, NULL};
-            spawn_bg(argv);
-        } else {
-            const char *const argv[] = {"xfce-quick-settings", NULL};
-            spawn_bg(argv);
+        if (connect_daemon(qs)) {
+            char msg[160];
+            int n = g_snprintf(
+                msg, sizeof(msg),
+                "toggle {\"wifi_on\":%d,\"bt_on\":%d,\"bt_conn\":%d,\"vol_pct\":%d,\"muted\":%d,\"is_head\":%d}\n",
+                qs->wifi_on, qs->bt_on, qs->bt_conn, qs->vol_pct, qs->muted, qs->is_head);
+            if (n > 0 && send_all_fd(qs->daemon_fd, msg, (size_t)n)) {
+                return TRUE;
+            }
+            disconnect_daemon(qs);
         }
-        g_free(local_bin);
+        /* Fallback autorrecuperable si el daemon no estaba activo */
+        spawn_quick_settings(FALSE);
         return TRUE;
     }
     if (ev->button == 2) {
@@ -495,11 +667,15 @@ static gboolean on_size_changed(XfcePanelPlugin *plugin, gint size, gpointer dat
 static void on_free_data(XfcePanelPlugin *plugin, gpointer data) {
     (void)plugin;
     QSPlugin *qs = (QSPlugin *)data;
+    qs->alive = FALSE;
 
+    if (qs->prewarm_idle_id) g_source_remove(qs->prewarm_idle_id);
     if (qs->vol_debounce_id) g_source_remove(qs->vol_debounce_id);
     if (qs->nm_debounce_id) g_source_remove(qs->nm_debounce_id);
     if (qs->bt_debounce_id) g_source_remove(qs->bt_debounce_id);
     if (qs->pactl_retry_id) g_source_remove(qs->pactl_retry_id);
+
+    disconnect_daemon(qs);
 
     if (qs->sys_bus) {
         if (qs->sub_upower) g_dbus_connection_signal_unsubscribe(qs->sys_bus, qs->sub_upower);
@@ -515,10 +691,6 @@ static void on_free_data(XfcePanelPlugin *plugin, gpointer data) {
         g_file_monitor_cancel(qs->pulse_mon);
         g_object_unref(qs->pulse_mon);
     }
-    if (qs->sock_mon) {
-        g_file_monitor_cancel(qs->sock_mon);
-        g_object_unref(qs->sock_mon);
-    }
     g_free(qs->sock_path);
     if (qs->pactl_pid > 0) {
         kill(qs->pactl_pid, SIGTERM);
@@ -531,6 +703,8 @@ static void on_free_data(XfcePanelPlugin *plugin, gpointer data) {
 static void qs_construct(XfcePanelPlugin *plugin) {
     QSPlugin *qs = g_slice_new0(QSPlugin);
     qs->plugin = plugin;
+    qs->daemon_fd = -1;
+    qs->alive = TRUE;
 
     GtkCssProvider *css = gtk_css_provider_new();
     gtk_css_provider_load_from_data(css,
@@ -618,12 +792,8 @@ static void qs_construct(XfcePanelPlugin *plugin) {
         g_free(psock);
 
         qs->sock_path = g_build_filename(rdir, "xfce-quick-settings.sock", NULL);
-        GFile *sf = g_file_new_for_path(qs->sock_path);
-        qs->sock_mon = g_file_monitor_file(sf, G_FILE_MONITOR_NONE, NULL, NULL);
-        if (qs->sock_mon)
-            g_signal_connect(qs->sock_mon, "changed", G_CALLBACK(on_sock_changed), qs);
-        g_object_unref(sf);
-        sync_open_state(qs);
+        /* Pre-calentar daemon en baja prioridad para no frenar el arranque de la sesión */
+        qs->prewarm_idle_id = g_idle_add_full(G_PRIORITY_LOW, prewarm_daemon_idle, qs, NULL);
     }
 }
 
