@@ -77,6 +77,7 @@ tar xzf "$V/xfce/orchis-themes.tar.gz" -C ~/.themes/
 python3 "$V/xfce/recolor-orchis-wingreen.py"
 tar xzf "$V/xfce/oreo-spark-lime-cursors.tar.gz" -C ~/.local/share/icons/
 python3 "$V/xfce/recolor-xfce-backgrounds.py"
+install -m 755 "$V/xfce/theme-switch" ~/.local/bin/theme-switch
 if [ -f /usr/share/applications/io.github.celluloid_player.Celluloid.desktop ]; then
   xdg-mime default io.github.celluloid_player.Celluloid.desktop $(grep "^MimeType=" /usr/share/applications/io.github.celluloid_player.Celluloid.desktop | cut -d= -f2 | tr ";" "\n" | grep -E "^(video/|application/x-matroska$)")
 fi

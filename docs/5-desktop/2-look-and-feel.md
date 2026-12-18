@@ -50,9 +50,16 @@ Check: `fc-list | grep -ci jetbrains` → 100 (104 after the login screen's copy
 - **Oreo Spark Lime** is not in Void either: built release from xfce-look.org (`p/1360254`, Oreo Cursors by varlesh),
   restored from `oreo-spark-lime-cursors.tar.gz` into `~/.local/share/icons/oreo_spark_lime_cursors`.
 - **Themed Xfce backgrounds** (`common/xfce/recolor-xfce-backgrounds.py`, run in stage 7 without root): recolors the
-  10 vector SVGs and `xfce-blue.jpg` from `/usr/share/backgrounds/xfce/` into `~/.local/share/backgrounds/xfce-terminal/`
-  using the Super Game Bro terminal palette (perceptual luminance mapping, keeping SVGs vector and fixing the upstream
-  `+3.375 px` border offset in `xfce-light.svg`). Check: `ls ~/.local/share/backgrounds/xfce-terminal/ | wc -l` → `11`.
+  10 vector SVGs and `xfce-blue.jpg` from `/usr/share/backgrounds/xfce/` into two sets (keeping SVGs vector and fixing
+  the upstream `+3.375 px` border offset in `xfce-light.svg`):
+  - `pea-green` → `~/.local/share/backgrounds/xfce-terminal/` (Super Game Bro palette).
+  - `crt-green` → `~/.local/share/backgrounds/xfce-crt/` (CRT phosphor palette: `#102010` dark screen, `#498205` WinGreen midtones, `#F4FFD1` highlights).
+  Check: `ls ~/.local/share/backgrounds/xfce-terminal/ | wc -l` → `11`; `ls ~/.local/share/backgrounds/xfce-crt/ | wc -l` → `11`.
+- **Live theme switcher (`theme-switch`):** `common/xfce/theme-switch` installed in `~/.local/bin/theme-switch` switches
+  live (without root) between `pea-green` (Super Game Bro) and `crt-green` (`#102010` background, `#88A827` foreground,
+  `#498205` WinGreen emphasis, `#F4FFD1` cursor): updates `xfce4-terminal`, `~/.Xresources` (`xrdb -merge`), all monitor
+  wallpapers (`xfce-terminal/` ↔ `xfce-crt/`, reloaded by `wallpaper-watcher`), and `mangowc` surface/group colors
+  (`mmsg -d reload_config`). Usage: `theme-switch crt-green`, `theme-switch pea-green`, `theme-switch toggle`, `theme-switch status`.
 - **labwc theme** (`labwc-theme.sh`, run by the Wayland installer, without root): built from Orchis' xfwm4 theme
   (buttons renamed as labwc wants, title bar 34 px `#2C2C2C`/`#333333`, focused border green `#66BB6A`; Alt+Tab and
   popups with `#000000a6`).

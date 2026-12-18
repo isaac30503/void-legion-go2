@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""theme-switch — Live switcher between Void desktop themes (no root required).
+
+Switches terminal (xfce4-terminal + ~/.Xresources), Xfce wallpapers and mangowc
+surface/group colors while keeping both themes installed and intact.
+
+Usage:
+  theme-switch pea-green   Super Game Bro (Game Boy pea green)
+  theme-switch crt-green   CRT phosphor green (#102010 + #498205 WinGreen)
+  theme-switch toggle      Switch to the other theme
+  theme-switch status      Show the active theme
+  theme-switch --list      List available themes
+"""
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+THEMES = {
+    "pea-green": {
+        "bg": "#214130",
+        "fg": "#88A827",
+        "cursor": "#D4F060",
+        "palette": [
+            "#0D2A1A", "#396840", "#4A7828", "#648820",
+            "#7AAE20", "#88A827", "#9CB827", "#B8D432",
+            "#2E5B38", "#468050", "#5A9030", "#78A020",
+            "#88A827", "#9CB827", "#B8D432", "#D4F060",
+        ],
+        "bg_dir": "xfce-terminal",
+        "mango": {
+            "root_color": "0x214130ff",
+            "urgent_color": "0xd4f060ff",
+            "scratchpad_color": "0x4a7828ff",
+            "global_color": "0x648820ff",
+            "overlay_color": "0x396840ff",
+            "split_color": "0xd4f060ff",
+            "group_bar_decorate_bg_color": "0x214130ff",
+            "group_bar_decorate_fg_color": "0xb8d432ff",
+            "group_bar_decorate_focus_bg_color": "0xb8d432ff",
+            "group_bar_decorate_focus_fg_color": "0x214130ff",
+            "group_bar_decorate_border_color": "0x2e5b38ff",
+            "group_bar_button_color": "0x214130ff",
+        },
+    },
+    "crt-green": {
+        "bg": "#102010",
+        "fg": "#88A827",
+        "cursor": "#F4FFD1",
+        "palette": [
+            "#081208", "#214130", "#3B6904", "#498205",
+            "#5A9E08", "#7AA626", "#88A827", "#D8F591",
+            "#2E4E24", "#3B6904", "#498205", "#6FA818",
+            "#A7D645", "#C0E86A", "#D8F591", "#F4FFD1",
+        ],
+        "bg_dir": "xfce-crt",
+        "mango": {
+            "root_color": "0x102010ff",
+            "urgent_color": "0xf4ffd1ff",
+            "scratchpad_color": "0x3b6904ff",
+            "global_color": "0x5a9e08ff",
+            "overlay_color": "0x214130ff",
+            "split_color": "0xf4ffd1ff",
+            "group_bar_decorate_bg_color": "0x102010ff",
+            "group_bar_decorate_fg_color": "0x88a827ff",
+            "group_bar_decorate_focus_bg_color": "0x498205ff",
+            "group_bar_decorate_focus_fg_color": "0xf4ffd1ff",
+            "group_bar_decorate_border_color": "0x2e4e24ff",
+            "group_bar_button_color": "0x102010ff",
+        },
+    },
+}
+
+THEME_ORDER = ["pea-green", "crt-green"]
+BG_ROOT = os.path.expanduser("~/.local/share/backgrounds")
+BG_DIRS = {spec["bg_dir"] for spec in THEMES.values()}
+STATE_FILE = os.path.expanduser("~/.local/state/theme-switch/current")
+XRESOURCES = os.path.expanduser("~/.Xresources")
+MANGO_CONFS = [
+    os.path.expanduser("~/.config/xfce4/mango/config.conf"),
+    os.path.expanduser("~/.config/mango/config.conf"),
+]
+
+
+def atomic_write(path: str, content: str):
+    tmp = f"{path}.tmp.{os.getpid()}"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(content)
+    os.replace(tmp, path)
+
+
+def current_theme() -> str:
+    if os.path.isfile(STATE_FILE):
+        with open(STATE_FILE, encoding="utf-8") as f:
+            val = f.read().strip()
+        if val in THEMES:
+            return val
+    # Fallback: infer from xfce4-terminal background
+    if shutil.which("xfconf-query"):
+        r = subprocess.run(
+            ["xfconf-query", "-c", "xfce4-terminal", "-p", "/color-background"],
+            capture_output=True, text=True,
+        )
+        if r.returncode == 0:
+            bg = r.stdout.strip().lower()
+            for name, spec in THEMES.items():
+                if spec["bg"].lower() == bg:
+                    return name
+    return "pea-green"
+
+
+def apply_terminal(spec: dict):
+    if not shutil.which("xfconf-query"):
+        return
+    palette_str = ";".join(spec["palette"])
+    props = {
+        "/color-use-theme": ("bool", "false"),
+        "/color-background": ("string", spec["bg"]),
+        "/color-foreground": ("string", spec["fg"]),
+        "/color-cursor-use-default": ("bool", "false"),
+        "/color-cursor": ("string", spec["cursor"]),
+        "/color-palette": ("string", palette_str),
+    }
+    for prop, (ptype, val) in props.items():
+        subprocess.run(
+            ["xfconf-query", "-c", "xfce4-terminal", "-p", prop, "-n", "-t", ptype, "-s", val],
+            check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+
+
+def apply_xresources(spec: dict):
+    if not os.path.isfile(XRESOURCES):
+        return
+    with open(XRESOURCES, encoding="utf-8") as f:
+        text = f.read()
+
+    updates = {
+        "XTerm*background": spec["bg"],
+        "XTerm*foreground": spec["fg"],
+        "XTerm*cursorColor": spec["cursor"],
+    }
+    for i, col in enumerate(spec["palette"]):
+        updates[f"XTerm*color{i}"] = col
+
+    new_text = text
+    for key, val in updates.items():
+        rx = re.compile(rf"^({re.escape(key)}\s*:\s*).*$", re.MULTILINE)
+        new_text = rx.sub(rf"\g<1>{val}", new_text)
+
+    if new_text != text:
+        atomic_write(XRESOURCES, new_text)
+
+    if os.environ.get("DISPLAY") and shutil.which("xrdb"):
+        subprocess.run(
+            ["xrdb", "-merge", XRESOURCES],
+            check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+
+
+def apply_wallpapers(spec: dict):
+    if not shutil.which("xfconf-query"):
+        return
+    target_dir = os.path.join(BG_ROOT, spec["bg_dir"])
+    if not os.path.isdir(target_dir):
+        print(f"Warning: wallpaper directory missing: {target_dir}", file=sys.stderr)
+        return
+
+    r = subprocess.run(
+        ["xfconf-query", "-c", "xfce4-desktop", "-lv"],
+        capture_output=True, text=True,
+    )
+    if r.returncode != 0:
+        return
+
+    dir_pattern = "|".join(re.escape(d) for d in sorted(BG_DIRS))
+    rx = re.compile(rf"^({re.escape(BG_ROOT)}/)({dir_pattern})(/.*)$")
+
+    for line in r.stdout.splitlines():
+        parts = line.split(None, 1)
+        if len(parts) != 2:
+            continue
+        prop, val = parts[0], parts[1].strip()
+        if not (prop.endswith("/last-image") or prop.endswith("/image-path")):
+            continue
+        m = rx.match(val)
+        if not m:
+            continue
+        new_path = f"{m.group(1)}{spec['bg_dir']}{m.group(3)}"
+        if new_path != val and os.path.isfile(new_path):
+            subprocess.run(
+                ["xfconf-query", "-c", "xfce4-desktop", "-p", prop, "-s", new_path],
+                check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+
+
+def apply_mango(spec: dict):
+    conf_path = next((p for p in MANGO_CONFS if os.path.isfile(p)), None)
+    if not conf_path:
+        return
+    with open(conf_path, encoding="utf-8") as f:
+        text = f.read()
+
+    new_text = text
+    for key, val in spec["mango"].items():
+        rx = re.compile(rf"^({re.escape(key)}=).*$", re.MULTILINE)
+        new_text = rx.sub(rf"\g<1>{val}", new_text)
+
+    if new_text != text:
+        atomic_write(conf_path, new_text)
+
+    if shutil.which("mmsg") and (
+        os.environ.get("MANGO_INSTANCE_SIGNATURE") or os.environ.get("WAYLAND_DISPLAY")
+    ):
+        subprocess.run(
+            ["mmsg", "dispatch", "reload_config"],
+            check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+
+
+def apply_theme(name: str):
+    spec = THEMES[name]
+    apply_terminal(spec)
+    apply_xresources(spec)
+    apply_wallpapers(spec)
+    apply_mango(spec)
+    os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
+    atomic_write(STATE_FILE, name + "\n")
+    print(f"Theme switched to: {name}")
+
+
+def main():
+    arg = sys.argv[1] if len(sys.argv) > 1 else "status"
+    if arg in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    if arg == "--list":
+        for name in THEME_ORDER:
+            print(name)
+        return 0
+    if arg == "status":
+        print(current_theme())
+        return 0
+    if arg == "toggle":
+        cur = current_theme()
+        idx = THEME_ORDER.index(cur) if cur in THEME_ORDER else 0
+        nxt = THEME_ORDER[(idx + 1) % len(THEME_ORDER)]
+        apply_theme(nxt)
+        return 0
+    if arg in THEMES:
+        apply_theme(arg)
+        return 0
+    print(f"Unknown theme or command: {arg}\nAvailable: {', '.join(THEME_ORDER)}, toggle, status", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
