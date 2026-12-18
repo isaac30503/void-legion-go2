@@ -48,7 +48,9 @@ Check: `fc-list | grep -ci jetbrains` → 100 (104 after the login screen's copy
   GTK4/`libadwaita` apps (such as Celluloid). Check: `ls ~/.themes` → includes `Orchis-WinGreen-Dark-Compact`;
   `ls ~/.config/gtk-4.0` → the three symlinks.
 - **Oreo Spark Lime** is not in Void either: built release from xfce-look.org (`p/1360254`, Oreo Cursors by varlesh),
-  restored from `oreo-spark-lime-cursors.tar.gz` into `~/.local/share/icons/oreo_spark_lime_cursors`.
+  restored from `oreo-spark-lime-cursors.tar.gz` into `~/.local/share/icons/oreo_spark_lime_cursors`. Stage 7 then runs
+  `python3 "$V/xfce/recolor-oreo-cursors.py"` to generate `oreo_wingreen_cursors` (`#498205`, for `crt-green`) and
+  `oreo_peagreen_cursors` (`#B8D432`, for `pea-green`), keeping the original untouched.
 - **Themed Xfce backgrounds** (`common/xfce/recolor-xfce-backgrounds.py`, run in stage 7 without root): recolors the
   10 vector SVGs and `xfce-blue.jpg` from `/usr/share/backgrounds/xfce/` into two sets (keeping SVGs vector and fixing
   the upstream `+3.375 px` border offset in `xfce-light.svg`):

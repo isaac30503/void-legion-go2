@@ -31,6 +31,7 @@ THEMES = {
         ],
         "bg_dir": "xfce-terminal",
         "gtk_theme": "Orchis-PeaGreen-Dark-Compact",
+        "cursor_theme": "oreo_peagreen_cursors",
         "mango": {
             "root_color": "0x214130ff",
             "border_color": "0x2e5b38ff",
@@ -47,6 +48,7 @@ THEMES = {
             "group_bar_decorate_focus_fg_color": "0x214130ff",
             "group_bar_decorate_border_color": "0x2e5b38ff",
             "group_bar_button_color": "0x214130ff",
+            "cursor_theme": "oreo_peagreen_cursors",
         },
     },
     "crt-green": {
@@ -61,6 +63,7 @@ THEMES = {
         ],
         "bg_dir": "xfce-crt",
         "gtk_theme": "Orchis-WinGreen-Dark-Compact",
+        "cursor_theme": "oreo_wingreen_cursors",
         "mango": {
             "root_color": "0x102010ff",
             "border_color": "0x233d03ff",
@@ -77,12 +80,14 @@ THEMES = {
             "group_bar_decorate_focus_fg_color": "0xf4ffd1ff",
             "group_bar_decorate_border_color": "0x2e4e24ff",
             "group_bar_button_color": "0x102010ff",
+            "cursor_theme": "oreo_wingreen_cursors",
         },
     },
 }
 
 THEME_ORDER = ["pea-green", "crt-green"]
 THEMES_DIR = os.path.expanduser("~/.themes")
+ICONS_DIR = os.path.expanduser("~/.local/share/icons")
 GTK4_CFG = os.path.expanduser("~/.config/gtk-4.0")
 BG_ROOT = os.path.expanduser("~/.local/share/backgrounds")
 BG_DIRS = {spec["bg_dir"] for spec in THEMES.values()}
@@ -247,6 +252,12 @@ def apply_gtk(spec: dict):
             ["xfconf-query", "-c", "xfwm4", "-p", "/general/theme", "-s", gtk_theme],
             check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
+        cursor_theme = spec.get("cursor_theme")
+        if cursor_theme and os.path.isdir(os.path.join(ICONS_DIR, cursor_theme)):
+            subprocess.run(
+                ["xfconf-query", "-c", "xsettings", "-p", "/Gtk/CursorThemeName", "-n", "-t", "string", "-s", cursor_theme],
+                check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
 
     gtk4_src = os.path.join(theme_dir, "gtk-4.0")
     if os.path.isdir(gtk4_src):
