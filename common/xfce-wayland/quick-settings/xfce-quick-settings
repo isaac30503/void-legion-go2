@@ -1001,7 +1001,7 @@ class QuickSettingsDaemon:
             except Exception:
                 pass
 
-    def set_mango_tiling_async(self, enable, done_cb=None):
+    def set_mango_tiling_async(self, enable, done_cb=None, force=False):
         if not enable:
             if not self.tiling_on:
                 if done_cb:
@@ -1058,12 +1058,25 @@ class QuickSettingsDaemon:
                         clients = json.loads(out).get("clients", [])
                     except Exception:
                         clients = []
-                for c in clients:
-                    cid = c.get("id")
-                    if cid is None or cid in pre_floating:
+                floating_regular = [
+                    c for c in clients
+                    if c.get("id") is not None
+                    and c.get("is_floating")
+                    and not c.get("is_scratchpad")
+                    and not c.get("is_fullscreen")
+                    and not c.get("is_overlay")
+                ]
+                # If force=True or every floating regular window was in pre_floating
+                # (e.g. after a daemon restart or toggling while already floating),
+                # unfloat all regular windows so tiling visibly takes effect.
+                ignore_pre = force or (
+                    floating_regular and all(c["id"] in pre_floating for c in floating_regular)
+                )
+                for c in floating_regular:
+                    cid = c["id"]
+                    if not ignore_pre and cid in pre_floating:
                         continue
-                    if c.get("is_floating") and not c.get("is_scratchpad") and not c.get("is_fullscreen"):
-                        spawn_fire_and_forget(["mmsg", "dispatch", "togglefloating", f"client,{cid}"])
+                    spawn_fire_and_forget(["mmsg", "dispatch", "togglefloating", f"client,{cid}"])
                 if done_cb:
                     done_cb()
 
@@ -2603,10 +2616,7 @@ class QuickSettingsWindow(Gtk.Window):
                 name, lambda: self._alive and self._populate_mosaic(box)
             )
 
-        if not self._daemon.tiling_on:
-            self._daemon.set_mango_tiling_async(True, _apply_layout)
-        else:
-            _apply_layout()
+        self._daemon.set_mango_tiling_async(True, _apply_layout, force=True)
 
     # --- Eventos y ciclo de vida ---
 
