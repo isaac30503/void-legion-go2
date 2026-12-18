@@ -21,6 +21,16 @@ SRC_NAME = "Orchis-Green-Dark-Compact"
 SRC = os.path.join(THEMES_DIR, SRC_NAME)
 GTK4_CFG = os.path.expanduser("~/.config/gtk-4.0")
 
+SURFACE_REPLS = [
+    (re.compile(r"#030303\b", re.I), "#020202"),
+    (re.compile(r"#0f0f0f\b", re.I), "#070707"),
+    (re.compile(r"15,\s*15,\s*15"), "7, 7, 7"),
+    (re.compile(r"#121212\b", re.I), "#0A0A0A"),
+    (re.compile(r"18,\s*18,\s*18"), "10, 10, 10"),
+    (re.compile(r"#1f1f1f\b", re.I), "#111111"),
+    (re.compile(r"31,\s*31,\s*31"), "17, 17, 17"),
+]
+
 VARIANTS = [
     {
         "name": "Orchis-WinGreen-Dark-Compact",
@@ -113,6 +123,8 @@ def generate_variant(variant):
         with open(path, encoding="utf-8") as f:
             txt = f.read()
         new = txt
+        for rx, rep in SURFACE_REPLS:
+            new = rx.sub(rep, new)
         for rx, rep in variant["repls"]:
             new = rx.sub(rep, new)
         if selected_fg and rel.endswith(".css"):
