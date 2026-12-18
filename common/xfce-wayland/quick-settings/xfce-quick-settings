@@ -101,7 +101,10 @@ if __name__ == "__main__":
     if "--quit" in sys.argv:
         _send_sock_cmd("quit\n")
         sys.exit(0)
-    if "--daemon" not in sys.argv and "--replace" not in sys.argv:
+    if "--cycle-layout" in sys.argv:
+        if _send_sock_cmd("cycle-layout\n"):
+            sys.exit(0)
+    elif "--daemon" not in sys.argv and "--replace" not in sys.argv:
         if _send_sock_cmd("toggle\n"):
             sys.exit(0)
 
@@ -792,6 +795,8 @@ class QuickSettingsDaemon:
         self._float_seen = set()
         self._float_pre = set()
         self.tiling_on = True
+        self._cycling_layout = False
+        self._cycle_pending = 0
         self._restore_tiling_state_if_any()
 
         # Comprobación inicial no bloqueante de mangowc
@@ -1110,7 +1115,52 @@ class QuickSettingsDaemon:
 
         run_cmd_async(["mmsg", "get", "all-monitors"], _got_mons, timeout_ms=2000)
 
-    # --- IPC Unix (canal único: toggle/show/close/quit/subscribe) ---
+    def cycle_mango_mode_async(self):
+        if not self.has_mmsg:
+            return
+        if self._cycling_layout:
+            self._cycle_pending += 1
+            return
+        self._cycling_layout = True
+
+        def _finish():
+            if self._win is not None and self._win._alive:
+                self._win.sync_mosaic_ui()
+            self._cycling_layout = False
+            if self._cycle_pending > 0:
+                self._cycle_pending -= 1
+                self.cycle_mango_mode_async()
+
+        def _apply_layout(sym, name, label):
+            self.cache["mango_sym"] = sym
+            self.cache["mango_lbl"] = label
+            self.set_mango_tiling_async(
+                True,
+                lambda: self.set_mango_layout_global_async(name, _finish),
+                force=True,
+            )
+
+        if not self.tiling_on:
+            sym, name, label, _ = MANGO_LAYOUTS[0]
+            _apply_layout(sym, name, label)
+            return
+
+        def _got_mons(rc, out, _err):
+            if rc == 0 and out:
+                cur_sym, _ = parse_mango_layout(out)
+            else:
+                cur_sym = self.cache["mango_sym"]
+            syms = [item[0] for item in MANGO_LAYOUTS]
+            idx = syms.index(cur_sym) if cur_sym in syms else -1
+            if idx + 1 < len(MANGO_LAYOUTS):
+                sym, name, label, _ = MANGO_LAYOUTS[idx + 1]
+                _apply_layout(sym, name, label)
+            else:
+                self.set_mango_tiling_async(False, _finish)
+
+        run_cmd_async(["mmsg", "get", "all-monitors"], _got_mons, timeout_ms=2000)
+
+    # --- IPC Unix (canal único: toggle/show/close/quit/subscribe/cycle-layout) ---
 
     def _start_ipc_server(self):
         os.makedirs(RUNTIME_DIR, exist_ok=True)
@@ -1209,6 +1259,8 @@ class QuickSettingsDaemon:
                 self.open_window(payload)
         elif cmd == "close":
             self.close_window()
+        elif cmd == "cycle-layout":
+            self.cycle_mango_mode_async()
         elif cmd == "quit":
             self.quit_daemon()
 
@@ -2108,6 +2160,19 @@ class QuickSettingsWindow(Gtk.Window):
                 "-n", "-t", "bool", "-s", "true" if target else "false",
             ])
 
+    def sync_mosaic_ui(self):
+        if not self._alive or not hasattr(self, "tile_mosaic"):
+            return
+        tiling = self._daemon.tiling_on
+        sym = self._daemon.cache["mango_sym"]
+        lbl = self._daemon.cache["mango_lbl"]
+        self._set_tile_active(self.tile_mosaic, tiling)
+        self.lbl_mosaic_sub.set_text(lbl if tiling else "Flotante")
+        ico = MANGO_SYM_TO_ICON.get(sym, "view-grid-symbolic") if tiling else "window-restore-symbolic"
+        self.ico_mosaic.set_from_icon_name(ico, Gtk.IconSize.MENU)
+        if self._active_submenu == "mosaic":
+            self._populate_mosaic(self.box_mosaic)
+
     def _on_mosaic_toggle(self, _btn):
         target = not self._daemon.tiling_on
         self._set_tile_active(self.tile_mosaic, target)
@@ -2666,6 +2731,7 @@ def _acquire_daemon_lock(blocking=False):
 def main():
     replace = "--replace" in sys.argv
     daemon_only = "--daemon" in sys.argv
+    cycle_layout = "--cycle-layout" in sys.argv
 
     if replace:
         _send_sock_cmd("quit\n")
@@ -2676,8 +2742,10 @@ def main():
         lock_fd = _acquire_daemon_lock(blocking=False)
 
     if lock_fd is None:
-        # Otro daemon ya tiene el lock: si nos llamaron para abrir, intentamos toggle
-        if not daemon_only:
+        # Otro daemon ya tiene el lock: reenviamos el comando
+        if cycle_layout:
+            _send_sock_cmd("cycle-layout\n")
+        elif not daemon_only:
             _send_sock_cmd("toggle\n")
         return 0
 
@@ -2689,7 +2757,9 @@ def main():
     signal.signal(signal.SIGTERM, _on_sig)
     signal.signal(signal.SIGINT, _on_sig)
 
-    if not daemon_only:
+    if cycle_layout:
+        GLib.idle_add(daemon.cycle_mango_mode_async)
+    elif not daemon_only:
         daemon.open_window()
 
     Gtk.main()

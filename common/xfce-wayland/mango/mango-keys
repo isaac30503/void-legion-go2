@@ -49,6 +49,7 @@ ACTIONS = [
     (r"spawn_shell,.*mango-groupfocus\"? prev$", WINDOWS, _("Previous window in group")),
     (r"spawn_shell,.*mango-groupfocus\"? [1-5]$", WINDOWS, _("Go to that tab in the group")),
     (r"dwindle_toggle_current_split", WINDOWS, _("Dwindle: turn the split (side by side ↔ stacked)")),
+    (r"spawn_shell,.*xfce-quick-settings\"? --cycle-layout$", WINDOWS, _("Cycle window mode: dwindle → scroller → floating")),
     (r"togglefloating", WINDOWS, _("Floating ↔ tiled")),
     (r"togglefullscreen", WINDOWS, _("Full screen")),
     (r"togglefakefullscreen", WINDOWS, _("\"Fake\" full screen: the window stays in its place")),

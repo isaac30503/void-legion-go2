@@ -4223,6 +4223,10 @@ msgid "Wake external monitor"
 msgstr "Despertar monitor externo"
 
 #: common/xfce-wayland/mango/mango-keys
+msgid "Cycle window mode: dwindle → scroller → floating"
+msgstr "Cambiar modo de ventanas: dwindle → scroller → flotante"
+
+#: common/xfce-wayland/mango/mango-keys
 msgid "Dwindle: turn the split (side by side ↔ stacked)"
 msgstr "Dwindle: girar la división (lado a lado ↔ una sobre otra)"
 

@@ -80,7 +80,7 @@ mango's workspaces are **tags 1–9**, fixed (Xfce's pager shows them in order).
   `dwindle_vsplit=1`, no smart split): on a wide screen right, then down, then right… Super+J
   (`dwindle_toggle_split_direction`) turns the focused split, and stays (`dwindle_preserve_split=1`).
 - ***scroller***: every column at full width (it was 80 % until the user asked for the largest, 2026-10-23); Super+Shift+R cycles 50/80/100 %.
-- Omarchy's third, *floating*: Super+T per window.
+- Omarchy's third, *floating*: Super+Alt+T per window; Super+T cycles the global mode (dwindle → scroller → floating) via Quick Settings.
 
 ## Using it
 
@@ -97,7 +97,7 @@ keys with `latam` (IdeaPad) and with `us` + `intl` (Legion).
     down, then right… Focus another window and the next one splits that one.
   - **Columns:** every column at full width; one alone, too.
 - **Focus follows the mouse**; when the keyboard moves the focus, the pointer jumps to that window.
-- **Floating:** the application finder always floats; any other window with Super+T.
+- **Floating:** the application finder always floats; any other window with Super+Alt+T, or cycle the global mode (dwindle → scroller → floating) with Super+T.
 
 ### Windows
 
@@ -108,7 +108,8 @@ keys with `latam` (IdeaPad) and with `us` + `intl` (Legion).
 | Super+Shift+←/→/↑/↓ | Swap the window with the one on that side |
 | Alt+Tab · Alt+Shift+Tab | Next / previous window (no previews) |
 | Super+J | Turn the focused window's split: side by side ↔ one above the other (dwindle; it is kept) |
-| Super+T | Floating ↔ tiled |
+| Super+T | Cycle global window mode: dwindle → scroller → floating (Quick Settings) |
+| Super+Alt+T | Floating ↔ tiled (focused window) |
 | Super+F · Alt+F11 | Full screen |
 | Super+Ctrl+F | "Fake" full screen: the program believes it is full screen and stays in its place (shows only in programs that change then, as a video in Firefox; nothing in xterm) |
 | Super+Alt+F · Alt+F10 | Maximize (the whole area, without covering the panel) |
@@ -163,7 +164,7 @@ In mango the scratchpad is the minimized windows.
 | Super+Alt+S | Send the window to the scratchpad |
 | Super+S | The focused one is a scratchpad window → it goes back; one there → it comes; several → a list: type to filter, Enter brings it, Esc nothing |
 
-The window comes floating and centered; Super+T puts it back in the tiling.
+The window comes floating and centered; Super+Alt+T puts it back in the tiling.
 
 ### Mouse
 
