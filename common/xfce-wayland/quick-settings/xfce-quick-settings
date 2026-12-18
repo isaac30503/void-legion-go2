@@ -1338,8 +1338,8 @@ class QuickSettingsWindow(Gtk.Window):
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         outer.set_halign(Gtk.Align.END)
         outer.set_valign(Gtk.Align.START)
-        outer.set_margin_top(28)
-        outer.set_margin_end(2)
+        outer.set_margin_top(26)
+        outer.set_margin_end(0)
         backdrop.add(outer)
 
         card_eb = Gtk.EventBox()
