@@ -5,7 +5,7 @@ redo it.
 
 | Setting | Value |
 |---|---|
-| GTK and window theme | **Orchis-Green-Dark-Compact** (`--tweaks black`, in `~/.themes`; linked in `~/.config/gtk-4.0` for GTK4/libadwaita; for labwc, generated in `~/.local/share/themes/…/labwc`) |
+| GTK and window theme | **Orchis-WinGreen-Dark-Compact** (recolored from `Orchis-Green-Dark-Compact` `--tweaks black` with Windows accent `#498205` via `common/xfce/recolor-orchis-wingreen.py`; linked in `~/.config/gtk-4.0` for GTK4/libadwaita; for labwc, generated in `~/.local/share/themes/…/labwc`) |
 | Icons | **Papirus-Dark** with **green** folders |
 | Font (UI, monospace, titles) | **JetBrainsMono NFM Blocks** Bold 10 (titles Bold 9); `hintfull`, no subpixel, 96 DPI |
 | Cursor | **Oreo Spark Lime** (`oreo_spark_lime_cursors`), size 24 |
@@ -42,10 +42,11 @@ Check: `fc-list | grep -ci jetbrains` → 100 (104 after the login screen's copy
   ```
 
   and redo the copy (`tar czf orchis-themes.tar.gz -C ~/.themes .`), the login screen's copy and the labwc theme
-  (`bash "$B/common/xfce-wayland/labwc-theme.sh"`). For GTK4/`libadwaita` apps (such as Celluloid), `libadwaita`
-  ignores Xfce's GTK theme unless `gtk.css`, `gtk-dark.css` and `assets` from
-  `~/.themes/Orchis-Green-Dark-Compact/gtk-4.0/` are symlinked into `~/.config/gtk-4.0/` (done in stage 7). Check:
-  `ls ~/.themes` → the six `Orchis-Green-Dark*` variants; `ls ~/.config/gtk-4.0` → the three symlinks.
+  (`bash "$B/common/xfce-wayland/labwc-theme.sh"`). Stage 7 then runs `python3 "$V/xfce/recolor-orchis-wingreen.py"`
+  to generate **`Orchis-WinGreen-Dark-Compact`** (replacing `#66BB6A` with Windows's `#498205` green accent while
+  keeping the original untouched) and symlink `gtk.css`, `gtk-dark.css` and `assets` into `~/.config/gtk-4.0/` for
+  GTK4/`libadwaita` apps (such as Celluloid). Check: `ls ~/.themes` → includes `Orchis-WinGreen-Dark-Compact`;
+  `ls ~/.config/gtk-4.0` → the three symlinks.
 - **Oreo Spark Lime** is not in Void either: built release from xfce-look.org (`p/1360254`, Oreo Cursors by varlesh),
   restored from `oreo-spark-lime-cursors.tar.gz` into `~/.local/share/icons/oreo_spark_lime_cursors`.
 - **Themed Xfce backgrounds** (`common/xfce/recolor-xfce-backgrounds.py`, run in stage 7 without root): recolors the

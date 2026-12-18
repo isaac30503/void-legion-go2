@@ -41,7 +41,7 @@ cp "$V/fonts/"*.ttf ~/.local/share/fonts/
 cp -r "$V/xterm/jetbrains-blocks" ~/.local/share/fonts/ && chmod +x ~/.local/share/fonts/jetbrains-blocks/regenerate.sh
 fc-cache -f ~/.local/share/fonts
 tar xzf "$V/xfce/orchis-themes.tar.gz" -C ~/.themes/
-mkdir -p ~/.config/gtk-4.0 && ln -sfn ~/.themes/Orchis-Green-Dark-Compact/gtk-4.0/{gtk.css,gtk-dark.css,assets} ~/.config/gtk-4.0/
+python3 "$V/xfce/recolor-orchis-wingreen.py"
 tar xzf "$V/xfce/oreo-spark-lime-cursors.tar.gz" -C ~/.local/share/icons/
 python3 "$V/xfce/recolor-xfce-backgrounds.py"
 # default video player (Celluloid: Wayland-native mpv frontend; Parole 4.20 only embeds via X11 ximagesink)
