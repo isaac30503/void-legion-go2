@@ -212,11 +212,11 @@ class WaylandPowerWatcher:
                 pending = self.out_pending.pop(obj, None)
                 if pending:
                     prev_cfg = self.out_cfg.get(obj)
-                    new_cfg = dict(prev_cfg or {}, **pending)
-                    self.out_cfg[obj] = new_cfg
+                    self.out_cfg[obj] = dict(prev_cfg or {}, **pending)
                     name = self.out_to_name.get(obj)
-                    if (self.ready and prev_cfg is not None and new_cfg != prev_cfg
-                            and name and not name.startswith(INTERNAL_PREFIXES)):
+                    if (self.ready and prev_cfg is not None
+                            and name and not name.startswith(INTERNAL_PREFIXES)
+                            and name not in self.self_cycling):
                         self.on_external_reconfig(name)
         elif obj in self.pwr_to_out and op == 0:  # zwlr_output_power_v1.mode
             (mode,) = struct.unpack_from("I", payload, 0)
