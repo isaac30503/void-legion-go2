@@ -81,6 +81,7 @@ is hidden (the power plugin is in the panel); its own power-button action is "no
 | `#XfcePanelWindow.panel-1 #docklike-plugin button` | `22×22 px` rounded-square buttons (`border: 2px solid transparent` + `background-clip: padding-box` + `border-radius: 8px`) matching `panel-1`'s `6 px` inner radius without clipping Docklike's edge indicator dots |
 | `#power-manager-plugin-19 label` | battery in the clock's font (JetBrainsMono NFM Blocks, bold, 10 pt) |
 | `#panel_window { background-color: #000000 }` + `#panel_window label` | the black bar of `xfce4-screensaver`'s unlock screen, like the login screen's |
+| `menu`, `popover.background`, `calendar`, `.xfce-docklike-window .menu` | `2 px` border in `@theme_selected_bg_color` matching `mangowc`'s `border_px`, `9 px` radius on calendar/docklike (`6 px` on docklike items) |
 
 The plugin numbers come from the restored panel configuration; if the panel is rebuilt by hand, check them with
 `xfconf-query -c xfce4-panel -lv | grep '^/plugins/plugin-[0-9]* '`. xfwm4's dock shadow is off

@@ -135,10 +135,9 @@ window, .qs-card-eb {
     background-color: mix(@theme_base_color, @theme_fg_color, 0.015);
     color: @theme_fg_color;
     border-radius: __S9__px;
-    border: none;
+    border: 2px solid @theme_selected_bg_color;
     padding: __S12__px;
-    box-shadow: inset 0 1px alpha(@theme_fg_color, 0.10),
-                0 2px 2px -1px rgba(0, 0, 0, 0.2),
+    box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.2),
                 0 4px 4px 0 rgba(0, 0, 0, 0.14),
                 0 1px 6px 0 rgba(0, 0, 0, 0.12);
 }
@@ -170,7 +169,7 @@ window, .qs-card-eb {
 
 .qs-circle-btn {
     background-color: alpha(@theme_fg_color, 0.06);
-    border: none;
+    border: 2px solid transparent;
     border-radius: __S10__px;
     min-width: __S34__px;
     min-height: __S34__px;
@@ -182,8 +181,9 @@ window, .qs-card-eb {
 }
 
 .qs-circle-btn.active {
-    background-color: @theme_selected_bg_color;
-    color: @theme_selected_fg_color;
+    background-color: alpha(@theme_selected_bg_color, 0.24);
+    border-color: @theme_selected_bg_color;
+    color: @theme_fg_color;
 }
 
 .qs-icon-btn {
@@ -232,60 +232,59 @@ window, .qs-card-eb {
     background-color: #ffffff;
 }
 
-/* Botones de control 2xN (estilo nativo Orchis sin bordes) */
+/* Botones de control 2xN (estilo nativo Orchis sin bordes en inactivo) */
 .qs-tile {
     background-color: alpha(@theme_fg_color, 0.06);
-    border: none;
+    border: 2px solid transparent;
     border-radius: __S10__px;
     min-height: __S44__px;
 }
 
 .qs-tile.active {
-    background-color: @theme_selected_bg_color;
-    color: @theme_selected_fg_color;
+    background-color: alpha(@theme_selected_bg_color, 0.24);
+    border-color: @theme_selected_bg_color;
+    color: @theme_fg_color;
 }
 
 .qs-tile.active button {
-    color: @theme_selected_fg_color;
+    color: @theme_fg_color;
 }
 
-.qs-tile-main {
+.qs-tile .qs-tile-main {
     background-color: transparent;
     border: none;
-    border-radius: __S10__px 0 0 __S10__px;
+    border-radius: __S8__px 0 0 __S8__px;
     padding: __S4__px __S7__px __S4__px __S10__px;
 }
 
-.qs-tile-single {
+.qs-tile .qs-tile-single {
     background-color: transparent;
     border: none;
-    border-radius: __S10__px;
+    border-radius: __S8__px;
     padding: __S4__px __S10__px;
 }
 
-.qs-tile-arrow {
-    background-color: transparent;
+.qs-tile .qs-tile-arrow {
+    background-color: alpha(#000000, 0.22);
     border: none;
-    border-radius: 0 __S10__px __S10__px 0;
+    border-radius: 0 __S8__px __S8__px 0;
     min-width: __S28__px;
     padding: 0 __S5__px;
-    border-left: 1px solid alpha(@theme_fg_color, 0.07);
+    border-left: 1px solid alpha(@theme_fg_color, 0.12);
 }
 
 .qs-tile.active .qs-tile-arrow {
-    border-left: 1px solid alpha(@theme_selected_fg_color, 0.25);
+    background-color: alpha(#000000, 0.18);
+    border-left: 1px solid alpha(@theme_selected_bg_color, 0.65);
 }
 
 .qs-tile .qs-tile-main:hover,
-.qs-tile .qs-tile-single:hover,
-.qs-tile .qs-tile-arrow:hover {
+.qs-tile .qs-tile-single:hover {
     background-color: alpha(@theme_fg_color, 0.09);
 }
 
-.qs-tile.active .qs-tile-main:hover,
-.qs-tile.active .qs-tile-single:hover,
-.qs-tile.active .qs-tile-arrow:hover {
-    background-color: alpha(#000000, 0.10);
+.qs-tile .qs-tile-arrow:hover {
+    background-color: alpha(@theme_fg_color, 0.08);
 }
 
 .qs-tile-title {
@@ -300,11 +299,11 @@ window, .qs-card-eb {
 }
 
 .qs-tile.active .qs-tile-title {
-    color: @theme_selected_fg_color;
+    color: #ffffff;
 }
 
 .qs-tile.active .qs-tile-sub {
-    color: alpha(@theme_selected_fg_color, 0.88);
+    color: alpha(#ffffff, 0.84);
 }
 
 /* Submenús inline (estilo lista de appfinder / Orchis sin bordes) */
@@ -372,6 +371,24 @@ window, .qs-card-eb {
 }
 """
 
+def _wifi_icon_name(wifi_on, ssid):
+    if not wifi_on:
+        return "network-wireless-disabled-symbolic"
+    return "network-wireless-symbolic" if ssid else "network-wireless-acquiring-symbolic"
+
+
+def _profile_icon_name(choice):
+    if choice == "low-power":
+        return "power-profile-power-saver-symbolic"
+    if choice in ("performance", "custom"):
+        return "power-profile-performance-symbolic"
+    return "power-profile-balanced-symbolic"
+
+
+def _dnd_icon_name(dnd):
+    return "notifications-disabled-symbolic" if dnd else "preferences-system-notifications-symbolic"
+
+
 PROFILE_LABELS = {
     "low-power": "Silencioso",
     "balanced": "Equilibrado",
@@ -380,10 +397,11 @@ PROFILE_LABELS = {
 }
 
 MANGO_LAYOUTS = [
-    ("DW", "dwindle", "Dwindle"),
-    ("S", "scroller", "Scroller"),
+    ("DW", "dwindle", "Dwindle", "view-grid-symbolic"),
+    ("S", "scroller", "Scroller", "view-dual-symbolic"),
 ]
-MANGO_SYM_TO_LABEL = {sym: lbl for sym, _, lbl in MANGO_LAYOUTS}
+MANGO_SYM_TO_LABEL = {sym: lbl for sym, _, lbl, _ in MANGO_LAYOUTS}
+MANGO_SYM_TO_ICON = {sym: ico for sym, _, _, ico in MANGO_LAYOUTS}
 
 
 # --- Utilidades asíncronas (100 % mono-hilo en GLib.MainLoop) ---
@@ -694,7 +712,7 @@ def get_monitor_metrics():
                     mon_w, mon_h = geo.width, geo.height
     except Exception:
         pass
-    scale = max(0.74, mon_h / 1080.0)
+    scale = max(0.78, min(mon_w / 1920.0, mon_h / 1080.0))
     return mon_w, mon_h, scale
 
 
@@ -878,7 +896,7 @@ class QuickSettingsDaemon:
             "__S12__": str(_sc(12, scale)),
             "__S14__": str(_sc(14, scale)),
             "__S28__": str(_sc(28, scale)),
-            "__S30__": str(_sc(30, scale)),
+            "__S30__": str(_sc(30, scale, minimum=26)),
             "__S34__": str(_sc(34, scale, minimum=30)),
             "__S44__": str(_sc(44, scale)),
             "__FS_BAT__": f"{max(9.5, 12.5 * scale):.1f}",
@@ -1296,8 +1314,9 @@ class QuickSettingsWindow(Gtk.Window):
         self._profile_info = get_power_profile()
         self._mango_style = read_mango_border()
         self._mon_w, self._mon_h, self._ui_scale = get_monitor_metrics()
-        self._card_width = max(_sc(384, self._ui_scale), int(round(self._mon_w * 0.20)))
+        self._card_width = min(self._mon_w - 16, _sc(384, self._ui_scale))
         self._submenu_max_h = max(140, int(round(self._mon_h * 0.26)))
+        self._icon_px = _sc(16, self._ui_scale, minimum=14)
 
         self._setup_layer_shell()
         daemon.ensure_css(self._ui_scale)
@@ -1360,7 +1379,10 @@ class QuickSettingsWindow(Gtk.Window):
         card_eb.add(self.card)
 
         # 1. Cabecera
-        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        s = self._ui_scale
+        sp8 = _sc(8, s)
+        sp6 = _sc(6, s)
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=sp8)
         self.card.pack_start(header, False, False, 0)
 
         bat = read_battery()
@@ -1369,9 +1391,9 @@ class QuickSettingsWindow(Gtk.Window):
             bat_btn = Gtk.Button()
             bat_btn.set_valign(Gtk.Align.CENTER)
             bat_btn.get_style_context().add_class("qs-pill-bat")
-            bat_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            bat_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=sp6)
             bat_box.pack_start(
-                Gtk.Image.new_from_icon_name(battery_icon_name(cap, status), Gtk.IconSize.MENU),
+                self._icon(battery_icon_name(cap, status)),
                 False, False, 0,
             )
             bat_box.pack_start(Gtk.Label(label=f"{cap}%"), False, False, 0)
@@ -1407,13 +1429,13 @@ class QuickSettingsWindow(Gtk.Window):
         self.card.pack_start(sep1, False, False, 0)
 
         # 2. Sliders (Volumen, Micrófono, Brillo)
-        sliders_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        sliders_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=sp6)
         self.card.pack_start(sliders_box, False, False, 0)
 
         # Volumen de salida
-        vol_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        vol_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=sp8)
         vol_row.get_style_context().add_class("qs-slider-row")
-        self.vol_icon = Gtk.Image.new_from_icon_name("audio-volume-high-symbolic", Gtk.IconSize.MENU)
+        self.vol_icon = self._icon("audio-volume-high-symbolic")
         vol_mute_btn = Gtk.Button()
         vol_mute_btn.get_style_context().add_class("qs-icon-btn")
         vol_mute_btn.set_image(self.vol_icon)
@@ -1428,7 +1450,7 @@ class QuickSettingsWindow(Gtk.Window):
 
         vol_arrow = Gtk.Button()
         vol_arrow.get_style_context().add_class("qs-icon-btn")
-        vol_arrow_ico = Gtk.Image.new_from_icon_name("go-down-symbolic", Gtk.IconSize.MENU)
+        vol_arrow_ico = self._icon("go-down-symbolic")
         vol_arrow.set_image(vol_arrow_ico)
         vol_arrow.set_tooltip_text("Salidas de audio")
         vol_arrow.connect("clicked", lambda _b: self._toggle_submenu("audio"))
@@ -1440,9 +1462,9 @@ class QuickSettingsWindow(Gtk.Window):
         sliders_box.pack_start(self.scr_audio, False, False, 0)
 
         # Volumen de micrófono
-        mic_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        mic_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=sp8)
         mic_row.get_style_context().add_class("qs-slider-row")
-        self.mic_icon = Gtk.Image.new_from_icon_name("audio-input-microphone-symbolic", Gtk.IconSize.MENU)
+        self.mic_icon = self._icon("audio-input-microphone-symbolic")
         mic_mute_btn = Gtk.Button()
         mic_mute_btn.get_style_context().add_class("qs-icon-btn")
         mic_mute_btn.set_image(self.mic_icon)
@@ -1457,7 +1479,7 @@ class QuickSettingsWindow(Gtk.Window):
 
         mic_arrow = Gtk.Button()
         mic_arrow.get_style_context().add_class("qs-icon-btn")
-        mic_arrow_ico = Gtk.Image.new_from_icon_name("go-down-symbolic", Gtk.IconSize.MENU)
+        mic_arrow_ico = self._icon("go-down-symbolic")
         mic_arrow.set_image(mic_arrow_ico)
         mic_arrow.set_tooltip_text("Entradas de micrófono")
         mic_arrow.connect("clicked", lambda _b: self._toggle_submenu("mic"))
@@ -1471,11 +1493,12 @@ class QuickSettingsWindow(Gtk.Window):
         # Brillo
         if self._bl_info is not None:
             _, cur_bl, mx_bl = self._bl_info
-            bl_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            icon_btn_sz = _sc(30, s, minimum=26)
+            bl_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=sp8)
             bl_row.get_style_context().add_class("qs-slider-row")
-            bl_icon = Gtk.Image.new_from_icon_name("display-brightness-symbolic", Gtk.IconSize.MENU)
+            bl_icon = self._icon("display-brightness-symbolic")
             bl_wrap = Gtk.Box()
-            bl_wrap.set_size_request(32, 32)
+            bl_wrap.set_size_request(icon_btn_sz, icon_btn_sz)
             bl_wrap.set_halign(Gtk.Align.CENTER)
             bl_wrap.set_valign(Gtk.Align.CENTER)
             bl_wrap.pack_start(bl_icon, True, True, 0)
@@ -1490,7 +1513,7 @@ class QuickSettingsWindow(Gtk.Window):
             bl_row.pack_start(self.bl_scale, True, True, 0)
 
             bl_pad = Gtk.Box()
-            bl_pad.set_size_request(32, 1)
+            bl_pad.set_size_request(icon_btn_sz, 1)
             bl_row.pack_start(bl_pad, False, False, 0)
             sliders_box.pack_start(bl_row, False, False, 0)
 
@@ -1503,7 +1526,7 @@ class QuickSettingsWindow(Gtk.Window):
 
         wifi_sub = c["ssid"] if (c["wifi_on"] and c["ssid"]) else ("Activado" if c["wifi_on"] else "Desactivado")
         self.tile_wifi, self.lbl_wifi_sub, self.ico_wifi = self._make_split_tile(
-            "network-wireless-symbolic", "Wi-Fi", wifi_sub,
+            _wifi_icon_name(c["wifi_on"], c["ssid"]), "Wi-Fi", wifi_sub,
             self._on_wifi_toggle, lambda _b: self._toggle_submenu("wifi"),
             submenu_key="wifi",
         )
@@ -1529,8 +1552,8 @@ class QuickSettingsWindow(Gtk.Window):
 
         if self._profile_info is not None:
             cur_p, _, _ = self._profile_info
-            self.tile_perf, self.lbl_perf_sub, _ = self._make_split_tile(
-                "power-profile-balanced-symbolic", "Energía", PROFILE_LABELS.get(cur_p, cur_p),
+            self.tile_perf, self.lbl_perf_sub, self.ico_perf = self._make_split_tile(
+                _profile_icon_name(cur_p), "Energía", PROFILE_LABELS.get(cur_p, cur_p),
                 lambda _b: self._toggle_submenu("profile"),
                 lambda _b: self._toggle_submenu("profile"),
                 submenu_key="profile",
@@ -1541,15 +1564,16 @@ class QuickSettingsWindow(Gtk.Window):
             tiles.append((self.tile_perf, [self.scr_profile]))
 
         self.tile_dnd, self.ico_dnd = self._make_simple_tile(
-            "notifications-disabled-symbolic", "No molestar", self._on_dnd_toggle,
+            _dnd_icon_name(c["dnd"]), "No molestar", self._on_dnd_toggle,
         )
         self._set_tile_active(self.tile_dnd, c["dnd"])
         tiles.append((self.tile_dnd, []))
 
         if d.has_mango:
             sub_txt = c["mango_lbl"] if d.tiling_on else "Flotante"
-            self.tile_mosaic, self.lbl_mosaic_sub, _ = self._make_split_tile(
-                "view-grid-symbolic", "Mosaico", sub_txt,
+            mos_ico = MANGO_SYM_TO_ICON.get(c["mango_sym"], "view-grid-symbolic") if d.tiling_on else "window-restore-symbolic"
+            self.tile_mosaic, self.lbl_mosaic_sub, self.ico_mosaic = self._make_split_tile(
+                mos_ico, "Ventanas", sub_txt,
                 self._on_mosaic_toggle, lambda _b: self._toggle_submenu("mosaic"),
                 submenu_key="mosaic",
             )
@@ -1564,8 +1588,9 @@ class QuickSettingsWindow(Gtk.Window):
             )
             tiles.append((tile_gm, []))
 
+        col_sp = _sc(10, s)
         for idx in range(0, len(tiles), 2):
-            row = Gtk.Grid(column_homogeneous=True, column_spacing=10)
+            row = Gtk.Grid(column_homogeneous=True, column_spacing=col_sp)
             tile_l, subs_l = tiles[idx]
             row.attach(tile_l, 0, 0, 1, 1)
             subs_row = list(subs_l)
@@ -1583,11 +1608,16 @@ class QuickSettingsWindow(Gtk.Window):
         self._set_vol_ui(c["vol"], c["muted"])
         self._set_mic_ui(c["mic_vol"], c["mic_muted"])
 
+    def _icon(self, icon_name):
+        img = Gtk.Image.new_from_icon_name(icon_name, Gtk.IconSize.MENU)
+        img.set_pixel_size(self._icon_px)
+        return img
+
     def _circle_btn(self, icon_name, tooltip):
         btn = Gtk.Button()
         btn.set_valign(Gtk.Align.CENTER)
         btn.get_style_context().add_class("qs-circle-btn")
-        btn.set_image(Gtk.Image.new_from_icon_name(icon_name, Gtk.IconSize.MENU))
+        btn.set_image(self._icon(icon_name))
         btn.set_tooltip_text(tooltip)
         return btn
 
@@ -1613,8 +1643,8 @@ class QuickSettingsWindow(Gtk.Window):
         btn_main.get_style_context().add_class("qs-tile-main")
         btn_main.connect("clicked", on_main)
 
-        inner = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=9)
-        ico = Gtk.Image.new_from_icon_name(icon_name, Gtk.IconSize.MENU)
+        inner = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=_sc(9, self._ui_scale))
+        ico = self._icon(icon_name)
         inner.pack_start(ico, False, False, 0)
 
         txt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
@@ -1633,7 +1663,7 @@ class QuickSettingsWindow(Gtk.Window):
 
         btn_arr = Gtk.Button()
         btn_arr.get_style_context().add_class("qs-tile-arrow")
-        arr_ico = Gtk.Image.new_from_icon_name("go-down-symbolic", Gtk.IconSize.MENU)
+        arr_ico = self._icon("go-down-symbolic")
         btn_arr.set_image(arr_ico)
         btn_arr.connect("clicked", on_arrow)
         if submenu_key:
@@ -1650,8 +1680,8 @@ class QuickSettingsWindow(Gtk.Window):
         btn.get_style_context().add_class("qs-tile-single")
         btn.connect("clicked", on_click)
 
-        inner = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-        ico = Gtk.Image.new_from_icon_name(icon_name, Gtk.IconSize.MENU)
+        inner = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=_sc(10, self._ui_scale))
+        ico = self._icon(icon_name)
         lbl = Gtk.Label(label=title, xalign=0)
         lbl.get_style_context().add_class("qs-tile-title")
         lbl.set_ellipsize(Pango.EllipsizeMode.END)
@@ -1738,6 +1768,7 @@ class QuickSettingsWindow(Gtk.Window):
         self._wifi_on = wifi_on
         self._set_tile_active(self.tile_wifi, wifi_on)
         self.lbl_wifi_sub.set_text(ssid if (wifi_on and ssid) else ("Activado" if wifi_on else "Desactivado"))
+        self.ico_wifi.set_from_icon_name(_wifi_icon_name(wifi_on, ssid), Gtk.IconSize.MENU)
 
     def _refresh_bt_dbus(self, done_cb=None):
         bus = self._daemon.sys_bus()
@@ -1816,6 +1847,7 @@ class QuickSettingsWindow(Gtk.Window):
             if self._alive:
                 self._dnd = dnd
                 self._set_tile_active(self.tile_dnd, dnd)
+                self.ico_dnd.set_from_icon_name(_dnd_icon_name(dnd), Gtk.IconSize.MENU)
 
         bus.call(
             "org.xfce.Xfconf", "/org/xfce/Xfconf", "org.xfce.Xfconf", "GetProperty",
@@ -1861,7 +1893,10 @@ class QuickSettingsWindow(Gtk.Window):
         self._daemon.cache["mango_sym"] = sym
         self._daemon.cache["mango_lbl"] = lbl
         if self._alive and hasattr(self, "lbl_mosaic_sub"):
-            self.lbl_mosaic_sub.set_text(lbl if self._daemon.tiling_on else "Flotante")
+            tiling = self._daemon.tiling_on
+            self.lbl_mosaic_sub.set_text(lbl if tiling else "Flotante")
+            ico = MANGO_SYM_TO_ICON.get(sym, "view-grid-symbolic") if tiling else "window-restore-symbolic"
+            self.ico_mosaic.set_from_icon_name(ico, Gtk.IconSize.MENU)
 
     # --- Volumen, micrófono y brillo (sin bloqueos síncronos) ---
 
@@ -1995,6 +2030,7 @@ class QuickSettingsWindow(Gtk.Window):
         self._daemon.cache["wifi_on"] = target
         self._set_tile_active(self.tile_wifi, target)
         self.lbl_wifi_sub.set_text("Activando…" if target else "Desactivado")
+        self.ico_wifi.set_from_icon_name(_wifi_icon_name(target, ""), Gtk.IconSize.MENU)
 
         bus = self._daemon.sys_bus()
         if bus is not None:
@@ -2044,6 +2080,7 @@ class QuickSettingsWindow(Gtk.Window):
         self._dnd = target
         self._daemon.cache["dnd"] = target
         self._set_tile_active(self.tile_dnd, target)
+        self.ico_dnd.set_from_icon_name(_dnd_icon_name(target), Gtk.IconSize.MENU)
 
         bus = self._daemon.ses_bus()
         if bus is not None:
@@ -2062,6 +2099,8 @@ class QuickSettingsWindow(Gtk.Window):
         target = not self._daemon.tiling_on
         self._set_tile_active(self.tile_mosaic, target)
         self.lbl_mosaic_sub.set_text(self._daemon.cache["mango_lbl"] if target else "Flotante")
+        ico = MANGO_SYM_TO_ICON.get(self._daemon.cache["mango_sym"], "view-grid-symbolic") if target else "window-restore-symbolic"
+        self.ico_mosaic.set_from_icon_name(ico, Gtk.IconSize.MENU)
         self._daemon.set_mango_tiling_async(target)
 
     # --- Submenús inline ---
@@ -2130,8 +2169,8 @@ class QuickSettingsWindow(Gtk.Window):
         target_scr.set_no_show_all(True)
 
     def _sub_header(self, box, icon_name, title):
-        hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        hb.pack_start(Gtk.Image.new_from_icon_name(icon_name, Gtk.IconSize.MENU), False, False, 0)
+        hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=_sc(8, self._ui_scale))
+        hb.pack_start(self._icon(icon_name), False, False, 0)
         lbl = Gtk.Label(label=title, xalign=0)
         lbl.get_style_context().add_class("qs-submenu-header")
         hb.pack_start(lbl, True, True, 0)
@@ -2142,14 +2181,14 @@ class QuickSettingsWindow(Gtk.Window):
         btn.get_style_context().add_class("qs-sub-item")
         if selected:
             btn.get_style_context().add_class("selected")
-        hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=_sc(8, self._ui_scale))
         if icon_name:
-            hb.pack_start(Gtk.Image.new_from_icon_name(icon_name, Gtk.IconSize.MENU), False, False, 0)
+            hb.pack_start(self._icon(icon_name), False, False, 0)
         lbl = Gtk.Label(label=label_text, xalign=0)
         lbl.set_ellipsize(Pango.EllipsizeMode.END)
         hb.pack_start(lbl, True, True, 0)
         if right_icon:
-            hb.pack_start(Gtk.Image.new_from_icon_name(right_icon, Gtk.IconSize.MENU), False, False, 0)
+            hb.pack_start(self._icon(right_icon), False, False, 0)
         btn.add(hb)
         return btn
 
@@ -2381,7 +2420,7 @@ class QuickSettingsWindow(Gtk.Window):
             elbl.get_style_context().add_class("qs-sub-err")
             box.pack_start(elbl, False, False, 0)
 
-        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=_sc(6, self._ui_scale))
         btn_cancel = self._sub_button(None, "Cancelar")
         btn_cancel.connect("clicked", lambda _b: self._populate_wifi(box, rescan=False))
         btn_ok = self._sub_button(None, "Conectar", selected=True)
@@ -2513,6 +2552,7 @@ class QuickSettingsWindow(Gtk.Window):
         ok, _ = set_power_profile(choice)
         if ok:
             self.lbl_perf_sub.set_text(PROFILE_LABELS.get(choice, choice))
+            self.ico_perf.set_from_icon_name(_profile_icon_name(choice), Gtk.IconSize.MENU)
             self._set_tile_active(self.tile_perf, choice in ("performance", "custom"))
             self._populate_profile(box)
 
@@ -2521,10 +2561,10 @@ class QuickSettingsWindow(Gtk.Window):
         self._sub_header(box, "view-grid-symbolic", "Diseño de ventanas")
         cur_sym = self._daemon.cache["mango_sym"]
         tiling_on = self._daemon.tiling_on
-        for sym, name, label in MANGO_LAYOUTS:
+        for sym, name, label, ico in MANGO_LAYOUTS:
             sel = tiling_on and sym == cur_sym
             b = self._sub_button(
-                "view-grid-symbolic", label,
+                ico, label,
                 selected=sel,
                 right_icon="object-select-symbolic" if sel else None,
             )
@@ -2546,6 +2586,7 @@ class QuickSettingsWindow(Gtk.Window):
         if self._daemon.tiling_on:
             self._set_tile_active(self.tile_mosaic, False)
             self.lbl_mosaic_sub.set_text("Flotante")
+            self.ico_mosaic.set_from_icon_name("window-restore-symbolic", Gtk.IconSize.MENU)
             self._daemon.set_mango_tiling_async(False, lambda: self._alive and self._populate_mosaic(box))
         else:
             self._populate_mosaic(box)
@@ -2555,6 +2596,7 @@ class QuickSettingsWindow(Gtk.Window):
         self._daemon.cache["mango_lbl"] = label
         self._set_tile_active(self.tile_mosaic, True)
         self.lbl_mosaic_sub.set_text(label)
+        self.ico_mosaic.set_from_icon_name(MANGO_SYM_TO_ICON.get(sym, "view-grid-symbolic"), Gtk.IconSize.MENU)
 
         def _apply_layout():
             self._daemon.set_mango_layout_global_async(

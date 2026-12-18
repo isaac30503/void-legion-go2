@@ -709,7 +709,8 @@ static void qs_construct(XfcePanelPlugin *plugin) {
     GtkCssProvider *css = gtk_css_provider_new();
     gtk_css_provider_load_from_data(css,
         ".qs-panel-pill { padding: 0; }\n"
-        ".qs-panel-bat { font-family: \"JetBrainsMono NFM Blocks\"; font-weight: bold; font-size: 10pt; }\n",
+        ".qs-panel-bat { font-family: \"JetBrainsMono NFM Blocks\"; font-weight: bold; font-size: 10pt; }\n"
+        "window.background:not(#XfcePanelWindow):not(.dialog) { background-color: transparent; }\n",
         -1, NULL);
     gtk_style_context_add_provider_for_screen(
         gdk_screen_get_default(),
