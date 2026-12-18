@@ -56,10 +56,13 @@ Check: `fc-list | grep -ci jetbrains` → 100 (104 after the login screen's copy
   - `crt-green` → `~/.local/share/backgrounds/xfce-crt/` (CRT phosphor palette: `#102010` dark screen, `#498205` WinGreen midtones, `#F4FFD1` highlights).
   Check: `ls ~/.local/share/backgrounds/xfce-terminal/ | wc -l` → `11`; `ls ~/.local/share/backgrounds/xfce-crt/ | wc -l` → `11`.
 - **Live theme switcher (`theme-switch`):** `common/xfce/theme-switch` installed in `~/.local/bin/theme-switch` switches
-  live (without root) between `pea-green` (Super Game Bro) and `crt-green` (`#102010` background, `#88A827` foreground,
-  `#498205` WinGreen emphasis, `#F4FFD1` cursor): updates `xfce4-terminal`, `~/.Xresources` (`xrdb -merge`), all monitor
-  wallpapers (`xfce-terminal/` ↔ `xfce-crt/`, reloaded by `wallpaper-watcher`), and `mangowc` surface/group colors
-  (`mmsg -d reload_config`). Usage: `theme-switch crt-green`, `theme-switch pea-green`, `theme-switch toggle`, `theme-switch status`.
+  live (without root) between `pea-green` (Super Game Bro: `Orchis-PeaGreen-Dark-Compact` `#B8D432` with `#214130`
+  selected foreground, `#214130` terminal, `xfce-terminal/`, mango focus `#B8D432`) and `crt-green`
+  (`Orchis-WinGreen-Dark-Compact` `#498205`, `#102010` terminal, `xfce-crt/`, mango focus `#498205`, `#F4FFD1` cursor):
+  updates GTK3/GTK4 (`xsettings`, `xfwm4`, `~/.config/gtk-4.0`, panel popups and `xfce-quick-settings`),
+  `xfce4-terminal`, `~/.Xresources` (`xrdb -merge`), all monitor wallpapers (reloaded by `wallpaper-watcher`), and
+  `mangowc` (`mmsg dispatch reload_config`). Usage: `theme-switch crt-green`, `theme-switch pea-green`,
+  `theme-switch toggle`, `theme-switch status`.
 - **labwc theme** (`labwc-theme.sh`, run by the Wayland installer, without root): built from Orchis' xfwm4 theme
   (buttons renamed as labwc wants, title bar 34 px `#2C2C2C`/`#333333`, focused border green `#66BB6A`; Alt+Tab and
   popups with `#000000a6`).

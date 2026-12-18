@@ -30,8 +30,12 @@ THEMES = {
             "#88A827", "#9CB827", "#B8D432", "#D4F060",
         ],
         "bg_dir": "xfce-terminal",
+        "gtk_theme": "Orchis-PeaGreen-Dark-Compact",
         "mango": {
             "root_color": "0x214130ff",
+            "border_color": "0x2e5b38ff",
+            "focus_color": "0xb8d432ff",
+            "maximized_screen_color": "0xb8d432ff",
             "urgent_color": "0xd4f060ff",
             "scratchpad_color": "0x4a7828ff",
             "global_color": "0x648820ff",
@@ -56,8 +60,12 @@ THEMES = {
             "#A7D645", "#C0E86A", "#D8F591", "#F4FFD1",
         ],
         "bg_dir": "xfce-crt",
+        "gtk_theme": "Orchis-WinGreen-Dark-Compact",
         "mango": {
             "root_color": "0x102010ff",
+            "border_color": "0x233d03ff",
+            "focus_color": "0x498205ff",
+            "maximized_screen_color": "0x498205ff",
             "urgent_color": "0xf4ffd1ff",
             "scratchpad_color": "0x3b6904ff",
             "global_color": "0x5a9e08ff",
@@ -74,6 +82,8 @@ THEMES = {
 }
 
 THEME_ORDER = ["pea-green", "crt-green"]
+THEMES_DIR = os.path.expanduser("~/.themes")
+GTK4_CFG = os.path.expanduser("~/.config/gtk-4.0")
 BG_ROOT = os.path.expanduser("~/.local/share/backgrounds")
 BG_DIRS = {spec["bg_dir"] for spec in THEMES.values()}
 STATE_FILE = os.path.expanduser("~/.local/state/theme-switch/current")
@@ -219,8 +229,43 @@ def apply_mango(spec: dict):
         )
 
 
+def apply_gtk(spec: dict):
+    gtk_theme = spec.get("gtk_theme")
+    if not gtk_theme:
+        return
+    theme_dir = os.path.join(THEMES_DIR, gtk_theme)
+    if not os.path.isdir(theme_dir):
+        print(f"Warning: GTK theme missing: {theme_dir}", file=sys.stderr)
+        return
+
+    if shutil.which("xfconf-query"):
+        subprocess.run(
+            ["xfconf-query", "-c", "xsettings", "-p", "/Net/ThemeName", "-n", "-t", "string", "-s", gtk_theme],
+            check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        subprocess.run(
+            ["xfconf-query", "-c", "xfwm4", "-p", "/general/theme", "-s", gtk_theme],
+            check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+
+    gtk4_src = os.path.join(theme_dir, "gtk-4.0")
+    if os.path.isdir(gtk4_src):
+        os.makedirs(GTK4_CFG, exist_ok=True)
+        for item in ("gtk.css", "gtk-dark.css", "assets"):
+            target = os.path.join(gtk4_src, item)
+            link_path = os.path.join(GTK4_CFG, item)
+            if not os.path.exists(target):
+                continue
+            if os.path.islink(link_path) or os.path.isfile(link_path):
+                os.unlink(link_path)
+            elif os.path.isdir(link_path):
+                shutil.rmtree(link_path)
+            os.symlink(target, link_path)
+
+
 def apply_theme(name: str):
     spec = THEMES[name]
+    apply_gtk(spec)
     apply_terminal(spec)
     apply_xresources(spec)
     apply_wallpapers(spec)
