@@ -879,7 +879,7 @@ class QuickSettingsDaemon:
             "__S14__": str(_sc(14, scale)),
             "__S28__": str(_sc(28, scale)),
             "__S30__": str(_sc(30, scale)),
-            "__S34__": str(_sc(34, scale)),
+            "__S34__": str(_sc(34, scale, minimum=30)),
             "__S44__": str(_sc(44, scale)),
             "__FS_BAT__": f"{max(9.5, 12.5 * scale):.1f}",
             "__FS_TITLE__": f"{max(9.5, 12.0 * scale):.1f}",
@@ -1367,6 +1367,7 @@ class QuickSettingsWindow(Gtk.Window):
         if bat is not None:
             cap, status = bat
             bat_btn = Gtk.Button()
+            bat_btn.set_valign(Gtk.Align.CENTER)
             bat_btn.get_style_context().add_class("qs-pill-bat")
             bat_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
             bat_box.pack_start(
@@ -1584,6 +1585,7 @@ class QuickSettingsWindow(Gtk.Window):
 
     def _circle_btn(self, icon_name, tooltip):
         btn = Gtk.Button()
+        btn.set_valign(Gtk.Align.CENTER)
         btn.get_style_context().add_class("qs-circle-btn")
         btn.set_image(Gtk.Image.new_from_icon_name(icon_name, Gtk.IconSize.MENU))
         btn.set_tooltip_text(tooltip)
@@ -2155,10 +2157,10 @@ class QuickSettingsWindow(Gtk.Window):
         self._clear_box(box)
         self._sub_header(box, "system-shutdown-symbolic", "Sesión y energía")
         items = [
-            ("system-suspend-symbolic", "Suspender", ["loginctl", "suspend"]),
-            ("system-reboot-symbolic", "Reiniciar", ["loginctl", "reboot"]),
-            ("system-shutdown-symbolic", "Apagar", ["loginctl", "poweroff"]),
-            ("system-log-out-symbolic", "Cerrar sesión", ["xfce4-session-logout", "--logout"]),
+            ("system-suspend-symbolic", "Suspender", ["xfce4-session-logout", "--suspend"]),
+            ("system-reboot-symbolic", "Reiniciar", ["xfce4-session-logout", "--reboot", "--fast"]),
+            ("system-shutdown-symbolic", "Apagar", ["xfce4-session-logout", "--halt", "--fast"]),
+            ("system-log-out-symbolic", "Cerrar sesión", ["xfce4-session-logout", "--logout", "--fast"]),
         ]
         if self._daemon.has_gamemode:
             items.insert(0, ("input-gaming-symbolic", "Volver a Modo Juego", ["steamos-session-select", "gamescope"]))
