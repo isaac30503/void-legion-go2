@@ -27,6 +27,12 @@ it; it turns the lights off before suspending and restores them after (through `
 **Panel de Control** finds InputPlumber (its controller section: remapping Y1–Y3 and M1–M3 on top of InputPlumber's
 `Default` profile, which is the one loaded; our `deck-uhid` target device is not touched) and its equalizer runs
 PipeWire's `filter-chain` as a user unit; `python3-yaml` and `caps` come with systemd-compat's installer.
+Since `0.115.0`, its telemetry module (`py_modules/product_analytics.py`) resolves `eu.i.posthog.com` exclusively
+through `systemd-resolved`'s Varlink socket (`/run/systemd/resolve/io.systemd.Resolve`, no DNS fallback); on Void this
+fails silently (retrying up to every 15 min and queuing batches under `~/homebrew/settings/Panel de Control/analytics-queue/`
+without affecting the plugin or needing anything in `systemd-compat`). To stop the retries and local queue writes,
+disable telemetry in the plugin's settings or create the same marker it uses:
+`install -m 600 /dev/null ~/homebrew/settings/'Panel de Control'/analytics-disabled && rm -rf ~/homebrew/settings/'Panel de Control'/analytics-queue`.
 
 **Check:** `pgrep -a -f homebrew/services/PluginLoader`; port `127.0.0.1:1337` open; the plug icon in the quick menu;
 for Colores, `Found Legion Go device: PID=0x61EB …` and `Successfully set Legion Go RGB` in its log.
