@@ -18,11 +18,11 @@ install -m 755 "$B/common/steam/firefox-steam" ~/.local/bin/
 ```
 
 In Steam, **with Firefox completely closed**: Firefox → ⚙ → Propiedades → Acceso directo → Destino (Properties →
-Shortcut → Target) = `/home/<user>/.local/bin/firefox-steam`. It starts Firefox with
-**`MOZ_GTK_TITLEBAR_DECORATION=system`** (no own frame: none at all in gamescope) and, only when
-`XDG_CURRENT_DESKTOP=gamescope`, waits **event-driven** for its window (`xdotool search --sync --onlyvisible --class
-firefox`) and sizes the main windows to the screen (`xdotool windowsize 100% 100%`, at 0,0). F11 still gives real full
-screen. Its library art: chosen with Decky's SteamGridDB ([library art](../6-game-mode/6-library-art.md)).
+Shortcut → Target) = `/home/<user>/.local/bin/firefox-steam`. Only when `XDG_CURRENT_DESKTOP=gamescope`, it starts
+Firefox with **`MOZ_GTK_TITLEBAR_DECORATION=system`** (no own frame: none at all in gamescope) and
+**`--start-maximized`** (requests `_NET_WM_STATE_MAXIMIZED_{HORZ,VERT}` from gamescope's `xwm` on startup, overriding
+whatever size was last saved in `xulstore.json` during a desktop session). F11 still gives real full screen. Its
+library art: chosen with Decky's SteamGridDB ([library art](../6-game-mode/6-library-art.md)).
 
 **Traps:** if Firefox is already open, `firefox` only opens a window in that process (with its frame): close it
 completely first. If the screen changes with Firefox open, its window keeps the old size: close and open. To fix an
