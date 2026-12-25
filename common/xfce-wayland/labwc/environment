@@ -5,5 +5,4 @@
 # XKB_DEFAULT_VARIANT if there is one): us + intl on the Legion; latam on the IdeaPad.
 XKB_DEFAULT_LAYOUT=latam
 XKB_DEFAULT_MODEL=pc105
-XCURSOR_THEME=oreo_spark_lime_cursors
 XCURSOR_SIZE=24

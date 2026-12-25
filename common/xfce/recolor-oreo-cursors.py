@@ -20,6 +20,7 @@ import struct
 import sys
 
 ICONS_DIR = os.path.expanduser("~/.local/share/icons")
+LEGACY_ICONS_DIR = os.path.expanduser("~/.icons")
 SRC_NAME = "oreo_spark_lime_cursors"
 SRC = os.path.join(ICONS_DIR, SRC_NAME)
 
@@ -98,6 +99,15 @@ def generate_variant(dir_name: str, display_name: str, target_rgb: tuple[int, in
     with open(ct_path, "w", encoding="utf-8") as f:
         f.write(f"[Icon Theme]\nName={display_name}\nInherits={dir_name}\n")
 
+    # Expose in ~/.icons for older libXcursor builds (e.g. Steam Runtime) that
+    # do not search ~/.local/share/icons.
+    os.makedirs(LEGACY_ICONS_DIR, exist_ok=True)
+    legacy_link = os.path.join(LEGACY_ICONS_DIR, dir_name)
+    if os.path.islink(legacy_link):
+        os.unlink(legacy_link)
+    if not os.path.exists(legacy_link):
+        os.symlink(dst, legacy_link)
+
     return dst
 
 
@@ -108,6 +118,9 @@ def main():
             if os.path.exists(dst):
                 shutil.rmtree(dst)
                 print(f"Removed {dir_name}.")
+            legacy_link = os.path.join(LEGACY_ICONS_DIR, dir_name)
+            if os.path.islink(legacy_link):
+                os.unlink(legacy_link)
         return 0
 
     if not os.path.isdir(SRC):
