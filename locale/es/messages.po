@@ -4712,57 +4712,97 @@ msgid "Go to that tab in the group"
 msgstr "Ir a esa pestaña del grupo"
 
 #: common/xfce-wayland/mango/mango-keys
-msgid "With controller"
-msgstr "Con mando"
+msgid "With controller — desktop"
+msgstr "Con mando — escritorio"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "With controller — windows (LB = Super)"
+msgstr "Con mando — ventanas (LB = Super)"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "With controller — on-screen keyboard"
+msgstr "Con mando — teclado virtual (OSK)"
 
 #: common/xfce-wayland/mango/mango-keys
 msgid "Pause / resume desktop control"
 msgstr "Pausar / reanudar control de escritorio"
 
 #: common/xfce-wayland/mango/mango-keys
-msgid "On-screen keyboard (open / close)"
-msgstr "Teclado virtual (abrir / cerrar)"
+msgid "Open / close on-screen keyboard"
+msgstr "Abrir / cerrar teclado virtual (OSK)"
 
 #: common/xfce-wayland/mango/mango-keys
-msgid "Move pointer (tap R-Pad = left click)"
-msgstr "Mover puntero (toque en trackpad = clic izquierdo)"
+msgid "Move pointer"
+msgstr "Mover puntero"
 
 #: common/xfce-wayland/mango/mango-keys
-msgid "Left click / right click (hold to drag)"
-msgstr "Clic izquierdo / clic derecho (mantener para arrastrar)"
+msgid "Left click / drag"
+msgstr "Clic izquierdo / arrastrar"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Right click / drag"
+msgstr "Clic derecho / arrastrar"
 
 #: common/xfce-wayland/mango/mango-keys
 msgid "Smooth vertical scroll"
 msgstr "Scroll vertical suave"
 
 #: common/xfce-wayland/mango/mango-keys
-msgid "Enter · Esc · Space · arrow keys"
-msgstr "Enter · Esc · Espacio · flechas"
+msgid "Arrow keys (↑ ↓ ← →)"
+msgstr "Flechas (↑ ↓ ← →)"
 
 #: common/xfce-wayland/mango/mango-keys
-msgid "Focus the window on that side (Super+arrows)"
-msgstr "Enfocar la ventana en esa dirección (Super+flechas)"
+msgid "Move window within the same workspace"
+msgstr "Mover ventana dentro del mismo escritorio"
 
 #: common/xfce-wayland/mango/mango-keys
-msgid "Previous / next workspace"
-msgstr "Escritorio anterior / siguiente"
+msgid "Move window to another workspace"
+msgstr "Mover ventana a otro escritorio"
 
 #: common/xfce-wayland/mango/mango-keys
-msgid "Move window (add RB+D-pad to move across workspaces)"
-msgstr "Mover ventana (añade RB+D-pad para pasarla a otro escritorio)"
+msgid "Switch workspace with wheel"
+msgstr "Cambiar de escritorio con rueda"
 
 #: common/xfce-wayland/mango/mango-keys
-msgid "Terminal · Application finder"
-msgstr "Terminal · Buscador de aplicaciones"
+msgid "Select key"
+msgstr "Seleccionar tecla"
 
 #: common/xfce-wayland/mango/mango-keys
-msgid "Shift · AltGr (us-intl) · Caps Lock"
-msgstr "Shift · AltGr (us-intl) · Bloq Mayús"
+msgid "Type selected key (repeats)"
+msgstr "Escribir tecla seleccionada (repite)"
 
 #: common/xfce-wayland/mango/mango-keys
-msgid "Move text cursor · move keyboard (bottom ↔ top)"
-msgstr "Mover cursor de texto · mover teclado (abajo ↔ arriba)"
+msgid "Enter (when not touching trackpad)"
+msgstr "Enter (sin tocar el trackpad)"
 
 #: common/xfce-wayland/mango/mango-keys
-msgid "Backspace · Space · Paste (Ctrl+V) · close"
-msgstr "Borrar · Espacio · Pegar (Ctrl+V) · cerrar"
+msgid "Momentary Shift"
+msgstr "Shift momentáneo"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Momentary AltGr (us-intl live)"
+msgstr "AltGr momentáneo (us-intl en vivo)"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Caps Lock"
+msgstr "Bloq Mayús"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Backspace (repeats)"
+msgstr "Borrar (Backspace, repite)"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Move text cursor (↑ ↓ ← →, repeats)"
+msgstr "Mover cursor de texto (↑ ↓ ← →, repite)"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Move keyboard (bottom ↔ top)"
+msgstr "Mover teclado (abajo ↔ arriba)"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Paste (Ctrl+V)"
+msgstr "Pegar (Ctrl+V)"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Close on-screen keyboard"
+msgstr "Cerrar teclado virtual"

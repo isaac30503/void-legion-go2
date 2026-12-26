@@ -30,29 +30,56 @@ CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~
 # The xterm keeps the XTerm class (~/.Xresources goes by class: XTerm*); config.conf floats it by title.
 TITLE = "mango-keys"
 
-WINDOWS, SIZE, WORKSPACES, SCRATCHPAD, MOUSE, PROGRAMS, KEYS, CONTROLLER, OTHER = range(9)
+WINDOWS, SIZE, WORKSPACES, SCRATCHPAD, MOUSE, PROGRAMS, KEYS, CTRL_DESKTOP, CTRL_WINDOWS, CTRL_OSK, OTHER = range(11)
 SECTIONS = {WINDOWS: _("Windows"), SIZE: _("Size"), WORKSPACES: _("Workspaces and monitors"),
             SCRATCHPAD: _("Scratchpad"), MOUSE: _("Mouse"), PROGRAMS: _("Programs"),
-            KEYS: _("Volume and brightness"), CONTROLLER: _("With controller"), OTHER: _("Other")}
+            KEYS: _("Volume and brightness"),
+            CTRL_DESKTOP: _("With controller — desktop"),
+            CTRL_WINDOWS: _("With controller — windows (LB = Super)"),
+            CTRL_OSK: _("With controller — on-screen keyboard"),
+            OTHER: _("Other")}
 
 CONTROLLER_BIN = os.path.expanduser("~/.local/bin/legion-desktop-controller")
-CONTROLLER_BINDS = [
-    ("Steam+Start", _("Pause / resume desktop control")),
-    ("X · Steam+X", _("On-screen keyboard (open / close)")),
-    ("R-Pad · R-Stick", _("Move pointer (tap R-Pad = left click)")),
-    ("RT · LT", _("Left click / right click (hold to drag)")),
-    ("L-Stick ↑/↓", _("Smooth vertical scroll")),
-    ("A · B · Y · D-pad", _("Enter · Esc · Space · arrow keys")),
-    ("LB+D-pad", _("Focus the window on that side (Super+arrows)")),
-    ("LB+RB+D-pad", _("Previous / next workspace")),
-    ("LB+RT+R-Stick", _("Move window (add RB+D-pad to move across workspaces)")),
-    ("LB+LT+R-Stick", _("Resize the window")),
-    ("LB+B", _("Close the window")),
-    ("LB+A · LB+Y", _("Terminal · Application finder")),
-    ("OSK: L2 · LB · L3", _("Shift · AltGr (us-intl) · Caps Lock")),
-    ("OSK: R-Stick · RB", _("Move text cursor · move keyboard (bottom ↔ top)")),
-    ("OSK: X · Y · Start · B", _("Backspace · Space · Paste (Ctrl+V) · close")),
-]
+CONTROLLER_SECTIONS = {
+    CTRL_DESKTOP: [
+        ("Steam+Start", _("Pause / resume desktop control")),
+        ("X · Steam+X", _("Open / close on-screen keyboard")),
+        ("R-Pad · R-Stick", _("Move pointer")),
+        ("RT · R-Pad tap", _("Left click / drag")),
+        ("LT", _("Right click / drag")),
+        ("L-Stick ↑/↓", _("Smooth vertical scroll")),
+        ("A", "Enter"),
+        ("B", "Esc"),
+        ("Y", _("Space")),
+        ("D-pad", _("Arrow keys (↑ ↓ ← →)")),
+    ],
+    CTRL_WINDOWS: [
+        ("LB+D-pad", _("Focus the window on that side")),
+        ("LB+RB+D-pad →/↓", _("Next workspace")),
+        ("LB+RB+D-pad ←/↑", _("Previous workspace")),
+        ("LB+RT+R-Stick", _("Move window within the same workspace")),
+        ("LB+RT+RB+D-pad", _("Move window to another workspace")),
+        ("LB+LT+R-Stick", _("Resize the window")),
+        ("LB+B", _("Close the window")),
+        ("LB+A", _("Terminal (xfce4-terminal)")),
+        ("LB+Y", _("Application finder")),
+        ("LB+L-Stick ↑/↓", _("Switch workspace with wheel")),
+    ],
+    CTRL_OSK: [
+        ("D-pad · L-Stick · R-Pad", _("Select key")),
+        ("A · R-Pad+RT · tap", _("Type selected key (repeats)")),
+        ("RT", _("Enter (when not touching trackpad)")),
+        ("LT (L2)", _("Momentary Shift")),
+        ("LB (L1)", _("Momentary AltGr (us-intl live)")),
+        ("L3", _("Caps Lock")),
+        ("X", _("Backspace (repeats)")),
+        ("Y", _("Space")),
+        ("R-Stick", _("Move text cursor (↑ ↓ ← →, repeats)")),
+        ("RB (R1) · Select", _("Move keyboard (bottom ↔ top)")),
+        ("Start", _("Paste (Ctrl+V)")),
+        ("B · Steam+X", _("Close on-screen keyboard")),
+    ],
+}
 
 # (pattern on "function,arguments", section, description); the first that matches. %s = the workspace number.
 ACTIONS = [
@@ -219,14 +246,14 @@ def show():
     has_controller = os.path.isfile(CONTROLLER_BIN)
     key_widths = [len(label(k)) for k in rows.values()]
     if has_controller:
-        key_widths += [len(k) for k, _d in CONTROLLER_BINDS]
+        key_widths += [len(k) for binds in CONTROLLER_SECTIONS.values() for k, _d in binds]
     lines, width = [], max(key_widths, default=0)
     for sec in sorted(SECTIONS):
-        if sec == CONTROLLER:
+        if sec in CONTROLLER_SECTIONS:
             if not has_controller:
                 continue
             lines.append("\033[1;36m── %s\033[0m" % SECTIONS[sec])
-            lines += ["  %-*s  %s" % (width, k, desc) for k, desc in CONTROLLER_BINDS]
+            lines += ["  %-*s  %s" % (width, k, desc) for k, desc in CONTROLLER_SECTIONS[sec]]
             continue
         items = [(desc, keys) for (s, desc), keys in rows.items() if s == sec]
         if not items:
