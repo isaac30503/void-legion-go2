@@ -49,6 +49,10 @@ ls /run/user/1000 | grep -c wayland-0       # 2 in Xfce Wayland
 # 5. desktop
 xrandr --listactivemonitors                # eDP-1 / DP-1 (Wayland, through Xwayland); eDP / DisplayPort-0 on X11
 pgrep -af new-windows                      # only in the X11 session
+mango -c ~/.config/xfce4/mango/config.conf -p   # mangowc config parses cleanly (primary Wayland desktop)
+ls ~/.local/bin/mango-keys ~/.local/bin/mango-scratchpad ~/.local/bin/mango-groupfocus ~/.local/bin/mango-wake   # mangowc helpers
+pgrep -af mango-wake                       # running in the mangowc session
+# labwc backup session (desktop-labwc):
 grep -c 'type="utility"' ~/.config/xfce4/labwc/rc.xml   # 1 (Steam's keyboard)
 grep -c 'identifier="screen-share"' ~/.config/xfce4/labwc/rc.xml   # 1 (the chooser on top)
 grep -c xwaylandPersistence ~/.config/xfce4/labwc/rc.xml   # 1
@@ -77,8 +81,9 @@ sudo systemctl is-active inputplumber.service plugin_loader.service   # active �
 head -1 /etc/sv/decky/log/run; sudo tail -1 /var/log/decky/current   # svlogd · a line of Decky
 for p in pipewire-32bit libspa-videoconvert-32bit mesa-vaapi-32bit mesa-vaapi; do xbps-query -p pkgver $p; done   # the four (Remote Play)
 grep "Capture method set" ~/.local/share/Steam/logs/streaming_log.txt | grep -v Placeholder | tail -1   # after a stream: Desktop PipeWire NV12 DMABUF + VAAPI H264
-ls ~/.config/autostart/steam-background.desktop && pgrep -af 'steam.*-silent'   # Steam in the background
-grep '^N:' /proc/bus/input/devices | grep extest   # extest fake device (with Steam on the desktop)
+~/.local/bin/legion-desktop-controller --check   # OK: hidraw=…, uinput=mouse+keyboard
+pgrep -af legion-desktop-controller        # native desktop controller + Wayland OSK (without Steam in the background)
+grep -E 'N: Name="legion-desktop-' /proc/bus/input/devices   # legion-desktop-mouse and legion-desktop-keyboard
 grep -E "Shutdown|Verifying" ~/.local/share/Steam/logs/bootstrap_log.txt | tail -3   # "file sizes only"
 
 # 7. apps

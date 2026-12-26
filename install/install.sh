@@ -135,6 +135,7 @@ sudo sh "$B/common/power-button/install-power-button.sh"
 sudo sh "$B/common/steam/install-direct-session.sh"
 sudo sh "$B/common/steam/install-passwordless-switch.sh"
 sudo sh "$B/common/xfce-wayland/install-xfce-wayland.sh"
+sudo sh "$B/common/xfce-wayland/install-xfce-mango.sh"
 sudo bash "$B/common/xfce-wayland/xfdesktop-wallpaper/install-xfdesktop-wallpaper.sh"
 sudo bash "$B/common/xfce-wayland/thunar-wallpaper/install-thunar-wallpaper.sh"
 thunar -q || true'
@@ -155,7 +156,7 @@ stage "17. By hand in Steam and on the desktop (docs/reinstall.md, stage 17: Ste
 #   install -m 755 "$B/common/steam/terminal-steam" "$B/common/steam/firefox-steam" "$B/common/steam/void-update-steam" ~/.local/bin/
 #   sudo sh "$B/common/steam/install-decky.sh"
 #   python3 "$B/common/steam/art-terminal/generate.py"
-#   cp "$B/legion/steam/steam-background.desktop" ~/.config/autostart/
+#   bash "$B/legion/desktop-controller/install-desktop-controller.sh"
 #   bash "$B/legion/portal-wlr-patch/build-portal-wlr.sh"; bash "$B/legion/screen-share/install.sh"
 #   sudo sh "$B/common/steam/portal-gamescope/install-portal-gamescope.sh"; bash "$B/common/steam/gamescope-patch/build-gamescope.sh"
 #   cp "$B/legion/wireplumber/51-audio-priority.conf" ~/.config/wireplumber/wireplumber.conf.d/'

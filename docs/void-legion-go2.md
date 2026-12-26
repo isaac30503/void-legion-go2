@@ -9,7 +9,7 @@ To see first what it is like to use, with screenshots: **[the tour](tour.md)**.
  8  maintenance     void-update · own patches · Claude Code · this repository
  7  apps            screen sharing · Vesktop · Firefox
  6  game mode       Steam · Game Mode · steamos-manager · SteamOS parity · Decky · art · Remote Play · controller on the desktop
- 5  desktop         Xfce (Wayland/labwc and X11) · look and feel · windows and shortcuts · wallpaper
+ 5  desktop         Xfce (Wayland: mangowc, labwc backup; X11) · look and feel · windows and shortcuts · wallpaper
  4  sessions        autologin · mode switching without password · clean Steam shutdown
  3  hardware        controllers and gyroscope · power (TDP, GPU, power button, sleep) · audio and Bluetooth
  2  base system     Void, keyboard, runit, SteamOS-like tuning · network and SSH · storage

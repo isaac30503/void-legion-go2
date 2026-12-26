@@ -82,15 +82,15 @@ udisksctl unmount -b /dev/sda4
 sudo reboot
 ```
 
-## 12–14. Steam, Game Mode and the sessions — [Steam](6-game-mode/1-steam.md), [Game Mode](6-game-mode/2-game-mode.md), [login and modes](4-sessions/1-login-and-modes.md), [wallpaper](5-desktop/4-wallpaper.md)
+## 12–14. Steam, Game Mode and the sessions — [Steam](6-game-mode/1-steam.md), [Game Mode](6-game-mode/2-game-mode.md), [login and modes](4-sessions/1-login-and-modes.md), [wallpaper](5-desktop/4-wallpaper.md), [mangowc](5-desktop/5-mango.md)
 
 ```bash
 sudo sh "$B/common/steam/install-steam.sh"
 ```
 
-Log out and back in; the desktop launcher with `-steamdeck` and `extest` ([Steam](6-game-mode/1-steam.md)); open Steam
-**from the menu**, let it update, log in, close it. Then — the session pieces need Game Mode installed, and Xfce on
-Wayland must exist before the reboot (it is where "Switch to Desktop" goes):
+Log out and back in; open Steam **from the menu**, let it update, log in, close it ([Steam](6-game-mode/1-steam.md)).
+Then — the session pieces need Game Mode installed, and Xfce on Wayland must exist before the reboot (it is where
+"Switch to Desktop" goes):
 
 ```bash
 sudo sh "$B/common/steam/install-game-mode.sh"   # its loading screen: Steam B, from stage 11's Plymouth
@@ -98,6 +98,7 @@ sudo sh "$B/common/power-button/install-power-button.sh"
 sudo sh "$B/common/steam/install-direct-session.sh"
 sudo sh "$B/common/steam/install-passwordless-switch.sh"
 sudo sh "$B/common/xfce-wayland/install-xfce-wayland.sh"
+sudo sh "$B/common/xfce-wayland/install-xfce-mango.sh"   # primary desktop (mangowc; labwc stays as desktop-labwc)
 sudo bash "$B/common/xfce-wayland/xfdesktop-wallpaper/install-xfdesktop-wallpaper.sh"   # wallpaper on Wayland
 sudo bash "$B/common/xfce-wayland/thunar-wallpaper/install-thunar-wallpaper.sh"; thunar -q
 sudo reboot                                   # straight into Game Mode
@@ -126,7 +127,7 @@ With Steam closed: `sudo sh "$B/legion/microsd-at-boot.sh"`; then, in Steam, add
 1. Steam's settings: developer mode → Wi-Fi power management off, keyboard, VRR ([Steam](6-game-mode/1-steam.md)).
 2. Terminal and void-update as games, with the "Web Browser" controller template ([Steam](6-game-mode/1-steam.md#terminal-as-a-game)), and their art ([library art](6-game-mode/6-library-art.md)).
 3. Decky and its plugins, with `hidapi` ([Decky](6-game-mode/5-decky.md)); then `void-update --systemd` and, once reviewed, `--ack` ([systemd-compat](2-base-system/4-systemd-compat.md)).
-4. The controller on the desktop: Steam in the background and the desktop layout ([controller on the desktop](6-game-mode/8-controller-on-desktop.md)).
+4. The controller on the desktop: install `legion-desktop-controller` (`bash "$B/legion/desktop-controller/install-desktop-controller.sh"`, without Steam in the background; [controller on the desktop](6-game-mode/8-controller-on-desktop.md)).
 5. Firefox: "Title Bar" unchecked; as a game with `firefox-steam` ([Firefox](7-apps/3-firefox.md)).
 6. Bluetooth: name and pairings ([audio and Bluetooth](3-hardware-support/3-audio-bluetooth.md)).
 7. Vesktop, the portals and screen sharing, on the desktop and in Game Mode ([Vesktop](7-apps/2-vesktop.md),
@@ -149,5 +150,5 @@ mkdir -p "$D" && cp ~/*.log "$D/" && git -C "$P" add -A && git -C "$P" commit -q
 rm -f -- ~/*.log
 ```
 
-What stays on purpose: `~/src/extest`, `~/.rustup`, `~/.cargo` and `gcc-multilib` (to rebuild `extest`),
-steamos-manager's build dependencies, and `~/.bashrc.bak`.
+What stays on purpose: steamos-manager's build dependencies and `~/.bashrc.bak` (and optionally `~/src/extest`,
+`~/.rustup`, `~/.cargo` if you ever want to rebuild the legacy `extest` fallback).
