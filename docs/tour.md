@@ -30,6 +30,12 @@ Bro palette, and the top-right pill opens `xfce-quick-settings` (volume, mic, gl
 power profiles and layout switcher). Super+arrows moves focus; Super+Shift+arrows exchanges window positions.
 [mangowc](5-desktop/5-mango.md), [windows and shortcuts](5-desktop/3-windows-and-shortcuts.md)
 
+![Floating window mode in mangowc with xfce-quick-settings showing the Dwindle, Scroller and Floating layout switcher](images/desktop-floating.webp)
+
+Tiling is optional: `xfce-quick-settings` (or `Super+T`) switches the workspace layout on the fly between
+**Dwindle** (automatic tiling), **Scroller** (scrolling columns) and **Flotante** (traditional floating windows,
+shown above with `tty-clock`, Thunar and `xfce4-terminal`). [mangowc](5-desktop/5-mango.md)
+
 ![Native Steam-Deck-style virtual keyboard on the Xfce Wayland desktop, driven by legion-desktop-controller without Steam](images/desktop-osk.webp)
 
 Desktop controller navigation and a Steam-Deck-style on-screen keyboard run natively through
