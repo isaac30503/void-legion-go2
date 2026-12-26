@@ -91,6 +91,7 @@
       <property name="profile-shape" type="int" value="2"/>
       <property name="position-search-alternate" type="bool" value="false"/>
       <property name="position-commands-alternate" type="bool" value="false"/>
+      <property name="stay-on-focus-out" type="bool" value="true"/>
     </property>
     <property name="plugin-3" type="string" value="separator">
       <property name="expand" type="bool" value="true"/>
