@@ -36,6 +36,26 @@ CachyOS's cachy-update: panel icon, rootless checks, notifications, Void's news,
 More in **[the tour](docs/tour.md)**: power-on, the desktop with `mangowc` tiling, `xfce-quick-settings` and the
 native virtual keyboard, Game Mode with Decky, the controller as a Steam Deck's, and a light and a heavy game.
 
+### Controller-first desktop (without Steam)
+
+![Native Steam-Deck-style virtual keyboard on the Xfce Wayland desktop, driven by legion-desktop-controller](docs/images/desktop-osk.webp)
+
+On the desktop, **`legion-desktop-controller`** drives the pointer, scroll, clicks, window management and a native
+Wayland virtual keyboard directly from InputPlumber's `deck-uhid` device through `/dev/uinput` — **without running
+Steam in the background** (~57 MiB RSS, 0 % CPU idle, event-driven via `GLib.io_add_watch` and `inotify`, no root):
+
+- **Full window & workspace management from the controller (hold `LB` = `Super`):** switch focus (`LB + D-pad`),
+  switch virtual workspaces (`LB + RB + D-pad`), move or resize windows (`LB + RT/LT + right stick`), carry a window
+  across workspaces (`LB + RT + RB + D-pad`), close windows (`LB + B`), and open the terminal (`LB + A`) or app
+  launcher (`LB + Y`).
+- **Native Steam-Deck-style OSK (`GtkLayerShell`, never steals focus):** follows the active GTK accent color and
+  `mangowc`'s geometry, with live `us-intl` `AltGr` (`LB`/`L1`), momentary `Shift` (`L2`), `Move` (`RB`/`R1`),
+  4-way text cursor on the right stick, touch & gamepad auto-repeat, and a Spanish/emoji layer.
+- **Zero interference with desktop games:** `Steam + Start` pauses/resumes desktop control; `Super + K` (`mango-keys`)
+  lists every controller shortcut alongside `mangowc`'s keyboard bindings.
+
+Full mapping table and details in **[Controller on the desktop](docs/6-game-mode/8-controller-on-desktop.md)**.
+
 ## Status on the Legion Go 2 (83N0)
 
 Verified on the hardware (checks in [docs/check.md](docs/check.md); dates in [CHANGELOG.md](CHANGELOG.md) and the private archive):
@@ -44,6 +64,7 @@ Verified on the hardware (checks in [docs/check.md](docs/check.md); dates in [CH
 |---|---|
 | Screen, Wi-Fi (MT7922), Bluetooth, speakers, battery, `platform_profile` | ✓ with Void's kernel 6.18 |
 | Controllers (Valve controller through InputPlumber), body gyroscope in Steam and games | ✓ |
+| Native desktop control & Wayland OSK (`legion-desktop-controller`: mouse, `LB`=`Super` window/workspace management, `us-intl` AltGr OSK, ~57 MiB RSS, no Steam) | ✓ |
 | Fine **TDP** from Steam (`lenovo-wmi-*` through DKMS + steamos-manager) | ✓ on 6.18 kernels only (the kernel is held in its series) |
 | Suspend (`s2idle`) and hibernation | ✓ |
 | Game Mode like SteamOS (gamescope on the screen, autologin into the last mode, mode switch without password) | ✓ |
@@ -59,6 +80,7 @@ Verified on the hardware (checks in [docs/check.md](docs/check.md); dates in [CH
 |---|---|
 | **The documentation** | [docs/void-legion-go2.md](docs/void-legion-go2.md) — the system by layers (platform → base system → hardware → sessions → desktop → Game Mode → apps → maintenance), one page per topic: what it is, install, check, problems |
 | **What it is like to use** | [docs/tour.md](docs/tour.md) — screenshots from power-on to playing, each with the page that explains it |
+| **Controller on the desktop** | [docs/6-game-mode/8-controller-on-desktop.md](docs/6-game-mode/8-controller-on-desktop.md) — full action mapping for pointer, `LB`=`Super` window/workspace control and the native Wayland virtual keyboard (without Steam) |
 | **How it compares with SteamOS** | [docs/6-game-mode/4-steamos-parity.md](docs/6-game-mode/4-steamos-parity.md) — measured live against a Steam Deck, value by value: what was applied to match it, and what differs on purpose |
 | **Reinstalling** | [docs/reinstall.md](docs/reinstall.md) — the order of execution, stage by stage; [install/](install/README.md) runs it (`install.sh`) |
 | Checking a system | [docs/check.md](docs/check.md) |

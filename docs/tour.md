@@ -38,14 +38,18 @@ shown above with `tty-clock`, Thunar and `xfce4-terminal`). [mangowc](5-desktop/
 
 ![Native Steam-Deck-style virtual keyboard on the Xfce Wayland desktop, driven by legion-desktop-controller without Steam](images/desktop-osk.webp)
 
-Desktop controller navigation and a Steam-Deck-style on-screen keyboard run natively through
-`legion-desktop-controller` (~57 MiB RSS, 0 % CPU idle), without starting Steam in the background. It reads
-InputPlumber's `deck-uhid` device directly and emits virtual mouse and keyboard events via `/dev/uinput` (right
-trackpad with debounced single-tap click, right stick pointer, left stick hi-res scroll, RT/LT clicks, and
-`Steam + Start` to pause when playing a game from the desktop). Pressing `X` opens the focusless `GtkLayerShell`
-keyboard styled with the active GTK accent color and `mangowc`'s 8 px / 2 px / 10 px geometry, complete with Cairo
-controller silhouettes (`X`, `Y`, `L2`, `R2`, `L3`), D-pad/stick and right-trackpad (+ contextual `R2`) navigation,
-press-and-hold key repeat on both gamepad and touchscreen, top/bottom `Move`, `Paste`, and a Spanish/emoji layer.
+Desktop controller navigation, full `mangowc` window/workspace control and a Steam-Deck-style on-screen keyboard run
+natively through `legion-desktop-controller` (~57 MiB RSS, 0 % CPU idle), without starting Steam in the background.
+It reads InputPlumber's `deck-uhid` device directly and emits virtual mouse and keyboard events via `/dev/uinput`
+(right trackpad with debounced single-tap click, right stick pointer, left stick hi-res scroll, RT/LT clicks, and
+`Steam + Start` to pause when playing a game from the desktop). Holding `LB` turns it into a live `Super` layer:
+`LB + D-pad` moves window focus, `LB + RB + D-pad` switches workspaces, `LB + RT/LT + right stick` moves or resizes
+windows (adding `RB + D-pad` carries a window to another workspace), `LB + B` closes the active window, and
+`LB + A`/`Y` opens the terminal or `xfce4-appfinder`. Pressing `X` opens the focusless `GtkLayerShell` keyboard styled
+with the active GTK accent color and `mangowc`'s 8 px / 2 px / 10 px geometry, complete with Cairo controller
+silhouettes (`X`, `Y`, `L1`, `R1`, `L2`, `R2`, `L3`), live `us-intl` `AltGr` on `LB` (`L1`), right-stick 4-way text
+cursor, `RB` (`R1`) top/bottom `Move`, press-and-hold key repeat on both gamepad and touchscreen, `Paste`, and a
+Spanish/emoji layer. Every controller shortcut is also listed under `Super + K` (`mango-keys`).
 [Controller on the desktop](6-game-mode/8-controller-on-desktop.md)
 
 ## Game Mode: SteamOS's interface
