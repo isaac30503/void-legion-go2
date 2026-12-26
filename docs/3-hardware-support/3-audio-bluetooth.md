@@ -33,19 +33,27 @@ pactl set-default-sink "$(pactl list short sinks | awk '/bluez_output/{print $2;
 
 (Or from blueman.) Paired devices: `bluetoothctl devices`.
 
-**Order of the audio devices**, from most to least preferred: **outputs** Bluetooth headphones (Skullcandy Method
-360 ANC) → speakers (`pci-0000_c2_00.6`) → monitor's HDMI (MAG 276CF) → UGREEN CM581; **inputs** UGREEN CM581
-microphone → internal microphone → headphones. In a terminal of the session (not over SSH; it applies from the
-next session):
+**Order of the audio devices and Legion internal microphone**, from most to least preferred: **outputs** Bluetooth
+headphones (Skullcandy Method 360 ANC) → monitor's HDMI (MAG 276CF) → speakers (`pci-0000_c2_00.6`) → UGREEN CM581;
+**inputs** UGREEN CM581 microphone → internal microphone → headphones. In a terminal of the session (not over SSH; it
+applies from the next session):
 
 ```bash
 mkdir -p ~/.config/wireplumber/wireplumber.conf.d
-cp "$B/legion/wireplumber/51-audio-priority.conf" ~/.config/wireplumber/wireplumber.conf.d/
+cp "$B/legion/wireplumber/50-legion-audio-mic.conf" "$B/legion/wireplumber/51-audio-priority.conf" \
+  ~/.config/wireplumber/wireplumber.conf.d/
 wpctl settings -s node.restore-default-targets false     # let the priority rule
 ```
 
-The copy from `"$B"` carries the real serial number and MAC from `local.env`. If a device changes, its name
-(`node.name`, with the USB serial or the MAC) no longer matches: choose the order again with `audio-priority`.
+`50-legion-audio-mic.conf` disables ALSA UCM on `pci-0000_c2_00.6` (Realtek ALC257) and hides `acp-pdm-mach`
+(`snd_acp70`): the AMD ACP PDM card outputs constant `0x00000080` silence on the Legion Go 2, yet its presence causes
+UCM2 (`HDA.conf`) to expose it as the default "Digital Microphone" (`Mic1`) and tie the real ALC257 internal
+microphone to the 3.5 mm jack (`Mic2`, unavailable with `Capture` off). Disabling UCM on `pci-0000_c2_00.6` restores
+the native `Analog Stereo Duplex` profile with `Internal Microphone` and automatic 3.5 mm jack switching.
+
+The copy of `51-audio-priority.conf` from `"$B"` carries the real serial number and MAC from `local.env`. If a device
+changes, its name (`node.name`, with the USB serial or the MAC) no longer matches: choose the order again with
+`audio-priority`.
 
 ## The tools
 

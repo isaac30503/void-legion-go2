@@ -4,6 +4,15 @@ The notable changes of the system and this repository, newest first. The full ac
 attempts, measurements) is in the private repository's archive and, until 2026-10-14, in the tag
 `recipe-single-file` (*History*).
 
+## 2026-12-25
+
+- **Legion Go 2 internal microphone restored via WirePlumber (`50-legion-audio-mic.conf`)**
+  ([Audio and Bluetooth](docs/3-hardware-support/3-audio-bluetooth.md)):
+  disabled ALSA UCM on `alsa_card.pci-0000_c2_00.6` (Realtek ALC257) and disabled the dead AMD ACP PDM card
+  (`acp-pdm-mach` / `snd_acp70`, which outputs flat `0x00000080` silence and caused UCM2 to hijack card 1 and gate
+  ALC257's capture behind the 3.5 mm jack). Updated `legion/wireplumber/51-audio-priority.conf` for the restored
+  `analog-stereo` nodes and registered `50-legion-audio-mic.conf` in `install/pieces.tsv`.
+
 ## 2026-12-11
 
 - **Unified Quick Settings popup and native `xfce4-panel` pill (`xfce-quick-settings`)**
