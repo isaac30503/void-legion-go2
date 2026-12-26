@@ -59,7 +59,7 @@ xbps-query -p pkgver Thunar                # Thunar-4.20.11_2
 ls ~/.local/bin/xfce-quick-settings /usr/lib/xfce4/panel/plugins/libquicksettings.so /etc/udev/rules.d/45-ddcutil-i2c.rules /etc/udev/rules.d/45-platform-profile.rules   # Quick Settings + DDC/CI + platform_profile
 
 # 6. game mode
-grep -E "mode:|cursor:" ~/.local/state/steam-game-mode.log | tail -2   # direct screen (DRM) / oreo_spark_lime_cursors
+grep -E "mode:|cursor:" ~/.local/state/steam-game-mode.log | tail -2   # direct screen (DRM) / Bibata-Modern-Classic
 grep -a 'mode: direct screen' ~/.local/state/steam-game-mode.log | tail -1   # …; refresh rates 48,144
 grep -c ENABLE_GAMESCOPE_WSI /usr/local/bin/steam-game-mode   # 1
 getcap /usr/bin/gamescope                  # cap_sys_nice=eip

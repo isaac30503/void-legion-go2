@@ -42,7 +42,12 @@ cp -r "$V/xterm/jetbrains-blocks" ~/.local/share/fonts/ && chmod +x ~/.local/sha
 fc-cache -f ~/.local/share/fonts
 tar xzf "$V/xfce/orchis-themes.tar.gz" -C ~/.themes/
 python3 "$V/xfce/recolor-orchis-wingreen.py"
-tar xzf "$V/xfce/oreo-spark-lime-cursors.tar.gz" -C ~/.local/share/icons/
+curl -fL "https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Classic.tar.xz" -o /tmp/Bibata-Modern-Classic.tar.xz
+tar -xf /tmp/Bibata-Modern-Classic.tar.xz -C ~/.local/share/icons/ && rm -f /tmp/Bibata-Modern-Classic.tar.xz
+mkdir -p ~/.icons/default ~/.local/share/icons/default
+ln -sfn ~/.local/share/icons/Bibata-Modern-Classic ~/.icons/Bibata-Modern-Classic
+printf '[Icon Theme]\nInherits=Bibata-Modern-Classic\n' > ~/.icons/default/index.theme
+printf '[Icon Theme]\nInherits=Bibata-Modern-Classic\n' > ~/.local/share/icons/default/index.theme
 python3 "$V/xfce/recolor-xfce-backgrounds.py"
 # default video player (Celluloid: Wayland-native mpv frontend; Parole 4.20 only embeds via X11 ximagesink)
 xdg-mime default io.github.celluloid_player.Celluloid.desktop $(grep '^MimeType=' /usr/share/applications/io.github.celluloid_player.Celluloid.desktop | cut -d= -f2 | tr ';' '\n' | grep -E '^(video/|application/x-matroska$)')
@@ -89,7 +94,7 @@ sudo sh "$B/common/xfce-wayland/install-xfce-wayland.sh"     # --remove leaves t
 
 It installs **`labwc`** and **`~/.config/xfce4/labwc/`** (the folder `startxfce4 --wayland` uses, not
 `~/.config/labwc`): `environment` (`XKB_DEFAULT_LAYOUT=us`, `XKB_DEFAULT_VARIANT=intl`, from
-`00-keyboard.conf`; `XCURSOR_THEME=oreo_spark_lime_cursors`, `XCURSOR_SIZE=24`), an empty **`lock`** (without it
+`00-keyboard.conf`; `XCURSOR_SIZE=24`), an empty **`lock`** (without it
 `startxfce4` rewrites the keyboard from `/etc/vconsole.conf`, which Void does not have, and leaves `en`),
 `autostart` (`xrdb -nocpp -merge ~/.Xresources` in Xwayland, and `wallpaper-watcher`) and `rc.xml`; plus
 **`~/.local/bin/brightness +N|-N`** (brightness keys through elogind's `SetBrightness`, without root, never below

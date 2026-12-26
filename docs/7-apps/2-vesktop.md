@@ -58,18 +58,19 @@ and `rm -r ~/.var/app/dev.vencord.Vesktop/config/vesktop/userAssets`.
 
 **Controller:** the same layout as Firefox's and Terminal's ([Steam](../6-game-mode/1-steam.md#terminal-as-a-game)).
 
-**Cursor:** the Flatpak does not get the session's `XCURSOR_THEME`, so Vesktop (Electron on Xwayland) drew the
-default cursor instead of Volantes. The theme is already visible inside (`/run/host/user-share/icons`, Flatpak's
-`XCURSOR_PATH`); it only needs the name and size, the same as the desktop's:
+**Cursor:** Flatpaks do not inherit `Xcursor.theme` from X11, so we set a global user override (covering Vesktop,
+Chrome, GeForce NOW, Parsec, etc.) plus Vesktop's GTK 3 `settings.ini`:
 
 ```bash
-flatpak override --user --env=XCURSOR_THEME=oreo_spark_lime_cursors --env=XCURSOR_SIZE=24 dev.vencord.Vesktop
+flatpak override --user --filesystem=xdg-data/icons:ro --filesystem=~/.icons:ro \
+    --env=XCURSOR_THEME=Bibata-Modern-Classic --env=XCURSOR_SIZE=24
 mkdir -p ~/.var/app/dev.vencord.Vesktop/config/gtk-3.0
-printf '[Settings]\ngtk-cursor-theme-name=oreo_spark_lime_cursors\ngtk-cursor-theme-size=24\n' \
+printf '[Settings]\ngtk-cursor-theme-name=Bibata-Modern-Classic\ngtk-cursor-theme-size=24\n' \
     > ~/.var/app/dev.vencord.Vesktop/config/gtk-3.0/settings.ini
 ```
 
-Then quit Vesktop from its tray icon and open it again. **Check:** `flatpak override --user --show dev.vencord.Vesktop`
-lists both variables, and the pointer over Vesktop is Volantes. To go back: `flatpak override --user --reset
-dev.vencord.Vesktop` (it also drops any other override of the app) and delete that `settings.ini`.
+Then quit Vesktop from its tray icon and open it again. **Check:** `flatpak override --user --show`
+lists the cursor theme and size, and the pointer over Vesktop is Bibata Modern Classic. To go back:
+`flatpak override --user --reset dev.vencord.Vesktop` (it also drops any other override of the app) and delete that
+`settings.ini`.
 

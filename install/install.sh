@@ -75,8 +75,13 @@ cp -r "$V/terminal/jetbrains-blocks" ~/.local/share/fonts/ && chmod +x ~/.local/
 fc-cache -f ~/.local/share/fonts
 tar xzf "$V/xfce/orchis-themes.tar.gz" -C ~/.themes/
 python3 "$V/xfce/recolor-orchis-wingreen.py"
-tar xzf "$V/xfce/oreo-spark-lime-cursors.tar.gz" -C ~/.local/share/icons/
-python3 "$V/xfce/recolor-oreo-cursors.py"
+curl -fL "https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Classic.tar.xz" -o /tmp/Bibata-Modern-Classic.tar.xz
+echo "7d3495864e5bbef02f5e77de760b2905903b63c71495a78ef6306d19a3b556d8  /tmp/Bibata-Modern-Classic.tar.xz" | sha256sum -c -
+tar -xf /tmp/Bibata-Modern-Classic.tar.xz -C ~/.local/share/icons/ && rm -f /tmp/Bibata-Modern-Classic.tar.xz
+mkdir -p ~/.icons/default ~/.local/share/icons/default
+ln -sfn ~/.local/share/icons/Bibata-Modern-Classic ~/.icons/Bibata-Modern-Classic
+printf "[Icon Theme]\nInherits=Bibata-Modern-Classic\n" > ~/.icons/default/index.theme
+printf "[Icon Theme]\nInherits=Bibata-Modern-Classic\n" > ~/.local/share/icons/default/index.theme
 python3 "$V/xfce/recolor-xfce-backgrounds.py"
 install -m 755 "$V/xfce/theme-switch" ~/.local/bin/theme-switch
 if [ -f /usr/share/applications/io.github.celluloid_player.Celluloid.desktop ]; then

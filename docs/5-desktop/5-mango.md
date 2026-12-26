@@ -68,7 +68,7 @@ neither `sh -c '…'` nor `-s "script --inside"` survive.
 
 In the configuration: `env=XDG_CURRENT_DESKTOP,XFCE` (mango sets `mango` for what it starts, and Xfce's `.desktop`
 files with `OnlyShowIn=XFCE` vanished from the finder and the menu — seen with niri), `exec-once=` for `xrdb` and
-`wallpaper-watcher` (through `sh`), and `xwayland_persistence=1` (labwc's `xwaylandPersistence`). The cursor needs both `cursor_theme=oreo_spark_lime_cursors` (mango's own: desktop, borders, programs that ask it for a shape) and `env=XCURSOR_THEME,…` (what mango starts): with only the second, the session started with mango's default cursor.
+`wallpaper-watcher` (through `sh`), and `xwayland_persistence=1` (labwc's `xwaylandPersistence`). The cursor uses `cursor_theme=Bibata-Modern-Classic` (mango's own: desktop, borders, programs that ask it for a shape) together with `Xcursor.theme` in `~/.Xresources` and `default/index.theme` (for XWayland/X11 and Wayland clients, without pinning `XCURSOR_THEME` in the session environment).
 
 ## Two layouts per workspace
 
