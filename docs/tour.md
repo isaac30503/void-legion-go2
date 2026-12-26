@@ -20,7 +20,7 @@ Xfce on Wayland (mangowc), with a single bar at the top: workspaces on the left,
 the right, and a rounded autohiding launcher dock at the bottom edge. Dark theme (Orchis), Papirus
 icons with green folders, one font everywhere (JetBrains Mono): still Xfce underneath, with a current look. [Xfce](5-desktop/1-xfce.md), [look and feel](5-desktop/2-look-and-feel.md)
 
-![Windows tiled with mangowc in dwindle layout: 8 px gaps, Super Game Bro borders and xfce-quick-settings open](images/Comfortable_windows_managing_and_using_Desktop_demo.png)
+![Windows tiled with mangowc in dwindle layout: 8 px gaps, Super Game Bro borders and xfce-quick-settings open](images/desktop-windows.webp)
 
 Windows are tiled automatically by mangowc. In *dwindle* mode, each new window splits the focused one along its
 longer side (here: the left half hosts the primary window, and the right half splits into two, with `xfce4-terminal`,
