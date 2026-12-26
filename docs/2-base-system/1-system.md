@@ -37,8 +37,7 @@ sudo reboot
    `OPTS="-M 409600,307200 -S 409600,307200 -r 3600"` and `earlyoom` enabled. **`rtkit` is not a runit service:**
    D-Bus starts it on demand (`/usr/share/dbus-1/system-services/org.freedesktop.RealtimeKit1.service`); with both
    they clash (the runit one restarted every second). `gamemoded` is started by D-Bus in the session too.
-4. Steam with `-pipewire` (`~/.local/share/applications/steam.desktop`,
-   `~/.config/autostart/steam-background.desktop`).
+4. Steam with `-pipewire` (`~/.local/share/applications/steam.desktop`).
 5. `preempt=full` in `GRUB_CMDLINE_LINUX` of `/etc/default/grub` (not in `…_DEFAULT`, which `silent-boot.sh` and
    `grub-hidden.sh` rewrite) and `update-grub`.
 6. `/etc/security/limits.d/91-like-steamos.conf`: `isaac - memlock 8192`.

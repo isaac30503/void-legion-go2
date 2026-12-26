@@ -42,12 +42,13 @@ screen, check by looking at it, not with a capture.
 **Check:** `~/.local/state/wallpaper-watcher.log` (redone every session), e.g. `vigilando 2 pantallas`, two
 `geometry:` lines and `xfdesktop --reload (rc=0)`. On the spot: `xfdesktop --reload` or switch workspace. (Ruled out while finding it: HDR/VRR/color properties and the panel's self-refresh; `sudo sh "$B/legion/diag/diag-edp.sh" black|fine` compares amdgpu's state of the screen black and fine: identical.)
 
-## The wallpaper dialog does nothing: patched xfdesktop
+## The wallpaper dialog does nothing: patched xfdesktop *(landed in Void `4.20.3_1`)*
 
-`xfdesktop` 4.20.2's dialog writes `monitorUnknown/…` on Wayland (it names the screen with
-`gdk_monitor_get_model`), which `xfdesktop` never reads (upstream issue #350). The fix is **upstream's commit
-`ed26b06a`** ("Use XfwMonitor in backdrop settings instead of GdkMonitor", Brian J. Tarricone; in the `xfce-4.20`
-branch, not released yet), packaged as `xfdesktop-4.20.2_2` (Void's revision + 1):
+`xfdesktop` 4.20.2's dialog wrote `monitorUnknown/…` on Wayland (it named the screen with
+`gdk_monitor_get_model`), which `xfdesktop` never read (upstream issue #350). The fix (**upstream's commit
+`ed26b06a`**, "Use XfwMonitor in backdrop settings instead of GdkMonitor", Brian J. Tarricone) is **now included in
+Void's `xfdesktop-4.20.3_1`**, so the patched `xfdesktop-4.20.2_2` below is only kept as historical reference if
+building against 4.20.2:
 
 ```bash
 sudo bash "$B/common/xfce-wayland/xfdesktop-wallpaper/install-xfdesktop-wallpaper.sh"
@@ -64,7 +65,8 @@ bash "$B/common/xfce-wayland/xfdesktop-wallpaper/build-xfdesktop.sh"   # → ~/s
 **Check** (with the dialog closed before installing): `xfconf-query -c xfce4-desktop -m` in an xterm; open the
 dialog **on each screen** and choose a wallpaper: `monitoreDP-1/…` or `monitorDP-1/…`, never `monitorUnknown`, and
 that screen's wallpaper changes. The dialog takes the screen **when it opens** (dragged elsewhere it does not
-notice: close it and open it on the other screen). `xbps-query -p pkgver xfdesktop` → `xfdesktop-4.20.2_2`.
+notice: close it and open it on the other screen). `xbps-query -p pkgver xfdesktop` → `xfdesktop-4.20.3_1` (Void's
+upstream-fixed package).
 
 ## Thunar's "Set as wallpaper" does nothing: patched Thunar
 

@@ -40,10 +40,10 @@ the screen) and `/usr/local/bin/lightdm-greeter-wrapper` (`NO_AT_BRIDGE=1`, `gre
 **`install-passwordless-switch.sh`:**
 
 - **`/etc/xdg/lightdm/lightdm.conf.d/60-steam-mode.conf`:** autologin of `isaac` into `steam-game-mode-direct`,
-  `xfce-wayland` or `xfce`. Running the script again keeps the mode in use (the first time: Game Mode). lightdm reads
+  `xfce-mango`, `xfce-wayland` or `xfce`. Running the script again keeps the mode in use (the first time: Game Mode). lightdm reads
   that folder **before** `lightdm.conf`, whose `autologin-user`/`autologin-session` lines from the ISO are commented.
-- **`/usr/local/bin/switch-mode-root game|desktop|desktop-x11 [--check]`** (root): sets that session and restarts
-  lightdm. **`/etc/sudoers.d/zz-switch-mode`**: `isaac` may run only that script without password (checked with
+- **`/usr/local/bin/switch-mode-root game|desktop|desktop-labwc|desktop-x11 [--check]`** (root): sets that session
+  (`desktop` enters `xfce-mango` where installed, `xfce-wayland` otherwise) and restarts lightdm. **`/etc/sudoers.d/zz-switch-mode`**: `isaac` may run only that script without password (checked with
   `visudo -cf`). The `zz` matters: `sudoers.d` is read in order and **the last matching rule wins** (otherwise the
   `wheel` rule, which asks for the password, overrides it).
 - **Restarting lightdm without a race with elogind:** a plain `sv restart lightdm` let the new session start while

@@ -114,6 +114,6 @@ If Void's template is still at 3.17.1_1, the Release's `.xbps` works too, with a
    `cat ~/.local/state/portal-gamescope.log`; if it crashed on entry, leave Game Mode and come back (the main portal
    looks for it only on start). And the launch options above.
 2. **gamescope crashes back to the desktop:** is it still the patched one? `xbps-query -p pkgver,repository gamescope`
-   → `3.17.1_2` and `hostdir/binpkgs` (`void-update` warns when Void replaces it); otherwise rebuild, install and
-   `setcap`.
+   → `3.17.3_2` (or current patched revision) and `hostdir/binpkgs` (`void-update` warns when Void replaces it);
+   otherwise rebuild, install and `setcap`.
 3. **Only Steam's menu is heard:** "Todo el sistema" ("Entire system") as the audio source.

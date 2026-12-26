@@ -25,7 +25,7 @@ right, then down, **following the focus** — on a compositor as light as labwc 
   (`border_radius=10`, `group_bar_decorate_corner_radius=10`).
 - swayfx: sway with the same scenefx effects; with them off it draws like sway. Hyprland and COSMIC are not in Void.
 
-Void: `mangowc` 0.18.3 (pulls `scenefx` and `cJSON`; `wlroots0.20` was already there). Xwayland is built in, as in
+Void: `mangowc` (0.19.22+, pulls `scenefx` and `cJSON`; `wlroots0.20` was already there). Xwayland is built in, as in
 labwc (no `xwayland-satellite`). **Its keywords are those of the config it brings (`/etc/mango/config.conf`)**, not
 always those of the online wiki, which is newer (e.g. `tag_rule=`, not `tagrule=`).
 

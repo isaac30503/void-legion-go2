@@ -141,10 +141,10 @@ comes from the real system: Void's logo, `xbps: N` with a box icon, the mirror, 
 
 Almost never seen (autologin; [login and modes](../4-sessions/1-login-and-modes.md)), but it looks the same.
 `desktop-2-root.sh` copies to the system what the greeter (user `lightdm`, which cannot read `~`) needs: Orchis to
-`/usr/share/themes`, Volantes to `/usr/share/icons` (X cursors are not looked for in `/usr/local`), the Blocks font
+`/usr/share/themes`, Bibata Modern Classic to `/usr/share/icons` (X cursors are not looked for in `/usr/local`), the Blocks font
 to `/usr/local/share/fonts/jetbrains-blocks`; installs `/etc/lightdm/lightdm-gtk-greeter.conf`
 (`common/xfce/lightdm-gtk-greeter.conf`: theme, icons, cursor, font, `xft-dpi = 96`, `hintfull`, `rgba none`,
 background) and the greeter's `gtk.css` (black top bar and the clock's font) with
 `install -o lightdm -g lightdm -m 644` into `/var/lib/lightdm/.config/gtk-3.0/`. **They are copies:** after updating
-Orchis, Volantes or the font, run it again. Check without the home folder:
+Orchis, Bibata Modern Classic or the font, run it again. Check without the home folder:
 `HOME=/nonexistent fc-match "JetBrainsMono NFM Blocks:bold"`.

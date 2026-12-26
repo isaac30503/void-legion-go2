@@ -18,13 +18,13 @@ the GPU** (`/sys/class/drm/card0/device/vendor` `0x1002` → `mesa-vulkan-radeon
 with an AMD GPU `mesa-vaapi` and `mesa-vaapi-32bit` (hardware video), and the
 limits SteamOS has (`nofile 524288`, `vm.max_map_count`).
 
-**Log out and back in** (the `nofile` limit), then **before opening Steam the first time**, the desktop launcher with
-`-steamdeck` and `extest`:
+**Log out and back in** (the `nofile` limit), then **before opening Steam the first time**, install the desktop
+launcher with `-steamdeck` (without `extest`, since desktop control runs natively through
+[legion-desktop-controller](8-controller-on-desktop.md)):
 
 ```bash
-mkdir -p ~/.local/share/applications ~/.local/lib/extest
-cp "$B/legion/steam/steam-extest.desktop" ~/.local/share/applications/steam.desktop
-install -m 755 "$B/legion/steam/extest/libextest.so" ~/.local/lib/extest/
+mkdir -p ~/.local/share/applications
+cp "$B/legion/steam/steam.desktop" ~/.local/share/applications/steam.desktop
 ```
 
 Then open Steam **from the menu** (not with `steam` in a terminal): it updates itself (~500 MB) and you log in.
@@ -33,10 +33,9 @@ Then open Steam **from the menu** (not with `steam` in a terminal): it updates i
 (`steamdeck_stable`, used with `-steamdeck`). Alternating desktop and Game Mode without it, Steam switched branch and
 **downloaded and installed the other client every time** (~1 min more to enter Game Mode; in
 `~/.local/share/Steam/logs/console-linux.txt`: `Client beta changed from '' to 'steamdeck_stable'`). The argument
-rules, not the file `~/.local/share/Steam/package/beta`. Without `-gamepadui`, the desktop keeps its normal interface. The generic
-`legion/steam/steam.desktop` (with `-steamdeck`, without `extest`) can be made from the system's:
-`sed -E 's#^Exec=/usr/bin/steam( |$)#Exec=/usr/bin/steam -steamdeck\1#' /usr/share/applications/steam.desktop > ~/.local/share/applications/steam.desktop`
-(or `cp "$B/legion/steam/steam.desktop" ~/.local/share/applications/`).
+rules, not the file `~/.local/share/Steam/package/beta`. Without `-gamepadui`, the desktop keeps its normal interface.
+`legion/steam/steam.desktop` can also be regenerated from the system's:
+`sed -E 's#^Exec=/usr/bin/steam( |$)#Exec=/usr/bin/steam -steamdeck -pipewire\1#' /usr/share/applications/steam.desktop > ~/.local/share/applications/steam.desktop`.
 
 ## Settings in Steam (by hand, once)
 

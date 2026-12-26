@@ -124,9 +124,8 @@ sudo sh "$B/common/boot/install-plymouth.sh"
 t "-> unmount the XS1000 if it is mounted (udisksctl unmount -b /dev/sda4) before the reboot"'
 stage "12. Steam (docs/6-game-mode/1-steam.md)" run \
 'sudo sh "$B/common/steam/install-steam.sh"
-mkdir -p ~/.local/share/applications ~/.local/lib/extest
-cp "$B/legion/steam/steam-extest.desktop" ~/.local/share/applications/steam.desktop
-install -m 755 "$B/legion/steam/extest/libextest.so" ~/.local/lib/extest/'
+mkdir -p ~/.local/share/applications
+cp "$B/legion/steam/steam.desktop" ~/.local/share/applications/steam.desktop'
 stage "13. By hand: log out and back in; open Steam FROM THE MENU, let it update, log in, close it" manual \
 '# (docs/6-game-mode/1-steam.md)'
 stage "14. Game Mode, the sessions and Xfce on Wayland (docs/6-game-mode/2-game-mode.md, docs/4-sessions/1-login-and-modes.md)" reboot \

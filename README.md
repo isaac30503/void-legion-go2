@@ -108,7 +108,7 @@ locale/     message catalogs (es)
 LICENSES/   license texts (SPDX) and third-party notices
 ```
 
-Binaries (built `.xbps` packages, InputPlumber, steamos-manager, `libextest.so`, fonts, Orchis and Volantes)
+Binaries (built `.xbps` packages, InputPlumber, steamos-manager, legacy `libextest.so`, fonts, Orchis and Bibata Modern Classic)
 are assets of the GitHub Release, not git: `install/fetch-assets.sh` puts them where the scripts expect them.
 The Release also carries the source of the GPL ones ([THIRD_PARTY.md](THIRD_PARTY.md)). What is personal (the encrypted
 `local.env`, Claude Code's context, the logs and the long history of each decision) is in a private companion repository.

@@ -17,7 +17,7 @@ sysctl kernel.split_lock_mitigate net.core.default_qdisc   # 0 / fq_codel
 cat /sys/kernel/mm/transparent_hugepage/enabled   # [always]
 grep -o preempt=full /proc/cmdline; ulimit -l   # preempt=full · 8192
 ps -eLo cls,rtprio,comm | grep data-loop   # RR 20 (real-time audio)
-test -e /var/service/rtkit && echo "!! /var/service/rtkit existe"; pgrep -x rtkit-daemon | xargs -r -I{} ps -o ppid= -p {} | xargs -r ps -o args= -p   # only "runit" (D-Bus started it), never "runsv rtkit"
+test -e /var/service/rtkit && echo "!! /var/service/rtkit existe"; test -e /var/service/polkitd && echo "!! /var/service/polkitd existe"; pgrep -x rtkit-daemon | xargs -r -I{} ps -o ppid= -p {} | xargs -r ps -o args= -p   # neither in /var/service (D-Bus starts both), never "runsv"
 iw dev wlp193s0 get power_save             # Power save: off
 ssh ideapad hostname                       # ideapad-100
 cat /var/log/udev-net/current              # empty, or "… not processed by udev: repeating the announcement" if it had to act
@@ -58,7 +58,7 @@ grep -c 'identifier="screen-share"' ~/.config/xfce4/labwc/rc.xml   # 1 (the choo
 grep -c xwaylandPersistence ~/.config/xfce4/labwc/rc.xml   # 1
 grep -c '<raiseOnFocus>no' ~/.config/xfce4/labwc/rc.xml; xfconf-query -c xfwm4 -p /general/raise_on_focus   # 1 and false
 cat ~/.local/state/wallpaper-watcher.log   # "vigilando 2 pantallas" and, after a change, "xfdesktop --reload"
-xbps-query -p pkgver xfdesktop             # xfdesktop-4.20.2_2 (or Void's, if void-update says it already has the fix)
+xbps-query -p pkgver xfdesktop             # xfdesktop-4.20.3_1 (Void's, upstream already includes the fix)
 xbps-query -p pkgver Thunar                # Thunar-4.20.11_2
 ls ~/.local/bin/xfce-quick-settings /usr/lib/xfce4/panel/plugins/libquicksettings.so /etc/udev/rules.d/45-ddcutil-i2c.rules /etc/udev/rules.d/45-platform-profile.rules   # Quick Settings + DDC/CI + platform_profile
 
@@ -91,7 +91,7 @@ grep chooser_cmd ~/.config/xdg-desktop-portal-wlr/config; command -v grim fuzzel
 grep -c XDPW_PERSIST_MODE ~/.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.wlr.service   # 2
 grep '^RULES' ~/.local/bin/screen-share    # {"steam": "screen"}
 xbps-query -p pkgver,repository xdg-desktop-portal-wlr   # 0.8.5_2 … hostdir/binpkgs
-xbps-query -p pkgver,repository gamescope   # 3.17.1_2 … hostdir/binpkgs
+xbps-query -p pkgver,repository gamescope   # 3.17.3_2 … hostdir/binpkgs (or current patched rev)
 ls /usr/local/lib/xdg-desktop-portal-gamescope*   # the portal and its wrapper
 grep Exec /usr/local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.gamescope.service   # …-gamescope-void
 

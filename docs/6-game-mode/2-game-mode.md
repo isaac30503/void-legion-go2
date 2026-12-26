@@ -40,9 +40,10 @@ it enters Game Mode by itself.
     [SteamOS parity](4-steamos-parity.md).
   - **Nested** (the backup X session, `/usr/share/xsessions/steam-game-mode.desktop`, with `DISPLAY`): gamescope full
     screen inside X.
-  - **Cursor:** SteamOS's `steam` cursor theme is not public, so the launcher uses the desktop's (Volantes, read from
-    `~/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml`): `XCURSOR_THEME`, `XCURSOR_SIZE=24` and `gtk-cursor-theme-name` in
-    `~/.config/gtk-3.0/settings.ini` (Steam's Chromium interface only reads that).
+  - **Cursor:** SteamOS's `steam` cursor theme is not public, so the launcher uses the desktop's
+    (`Bibata-Modern-Classic`, read from `~/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml`): `XCURSOR_THEME`,
+    `XCURSOR_SIZE=24` and `gtk-cursor-theme-name` in `~/.config/gtk-3.0/settings.ini` (Steam's Chromium interface only
+    reads that).
   - **It knows when Steam ends event-driven** (a pipe `$XDG_RUNTIME_DIR/…fifo` written by Steam's wrapper or by
     gamescope's subshell) and then **closes gamescope at once** (otherwise ~26 s waiting for elogind to release the
     screen) and calls `steamos-session-select` to go to the desktop.
