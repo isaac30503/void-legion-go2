@@ -63,6 +63,7 @@ CONTROLLER_SECTIONS = {
         ("LB+B", _("Close the window")),
         ("LB+A", _("Terminal (xfce4-terminal)")),
         ("LB+Y", _("Application finder")),
+        ("LB+RB+Y", _("Applications menu")),
         ("LB+L-Stick ↑/↓", _("Switch workspace with wheel")),
     ],
     CTRL_OSK: [
@@ -126,7 +127,7 @@ ACTIONS = [
     (r"spawn,mousepad", PROGRAMS, _("Mousepad")),
     (r"spawn,xfce4-appfinder (-c|--collapsed)", PROGRAMS, _("Application finder, \"run\" mode")),
     (r"spawn,xfce4-appfinder", PROGRAMS, _("Application finder")),
-    (r"spawn,xfce4-popup-applicationsmenu", PROGRAMS, _("Applications menu")),
+    (r"spawn(_shell)?,.*xfce4-popup-(whisker|applications)menu", PROGRAMS, _("Applications menu")),
     (r"spawn,pavucontrol", PROGRAMS, _("Volume (pavucontrol)")),
     (r"spawn,blueman-manager", PROGRAMS, _("Bluetooth")),
     (r"spawn,xfce4-display-settings --minimal", PROGRAMS, _("Displays, quick")),

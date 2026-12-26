@@ -73,9 +73,24 @@
     </property>
   </property>
   <property name="plugins" type="empty">
-    <property name="plugin-1" type="string" value="applicationsmenu">
+    <property name="plugin-1" type="string" value="whiskermenu">
       <property name="button-icon" type="string" value="void-logo"/>
       <property name="button-title" type="string" value=""/>
+      <property name="button-single-row" type="bool" value="true"/>
+      <property name="show-command-settings" type="bool" value="false"/>
+      <property name="show-command-lockscreen" type="bool" value="false"/>
+      <property name="show-command-switchuser" type="bool" value="false"/>
+      <property name="show-command-logoutuser" type="bool" value="false"/>
+      <property name="show-command-restart" type="bool" value="false"/>
+      <property name="show-command-shutdown" type="bool" value="false"/>
+      <property name="show-command-suspend" type="bool" value="false"/>
+      <property name="show-command-hibernate" type="bool" value="false"/>
+      <property name="show-command-logout" type="bool" value="false"/>
+      <property name="show-command-menueditor" type="bool" value="false"/>
+      <property name="show-command-profile" type="bool" value="false"/>
+      <property name="profile-shape" type="int" value="2"/>
+      <property name="position-search-alternate" type="bool" value="false"/>
+      <property name="position-commands-alternate" type="bool" value="false"/>
     </property>
     <property name="plugin-3" type="string" value="separator">
       <property name="expand" type="bool" value="true"/>

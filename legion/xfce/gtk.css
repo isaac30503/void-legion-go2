@@ -112,3 +112,19 @@ calendar,
 .xfce-docklike-window .active_menu_item {
     border-radius: 6px;
 }
+
+/* Whisker Menu: 2 px accent border matching mangowc, flush with panel (margin 0), and collapse unused top header area. */
+window#whiskermenu-window > frame > border {
+    border: 2px solid @theme_selected_bg_color;
+    border-radius: 10px;
+    margin: 0;
+    box-shadow: none;
+}
+window#whiskermenu-window .title-area,
+window#whiskermenu-window .title-area * {
+    min-height: 0;
+    min-width: 0;
+    font-size: 0;
+    margin: 0;
+    padding: 0;
+}

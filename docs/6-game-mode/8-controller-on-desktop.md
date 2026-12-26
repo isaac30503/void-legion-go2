@@ -54,6 +54,7 @@ Remove with `bash "$B/legion/desktop-controller/install-desktop-controller.sh" -
 | Resize window | `LB + LT + Right stick` (or right trackpad) |
 | Close active window (`Super + W`) | `LB + B` |
 | Terminal (`Super + Enter`) / app launcher (`Super + Space`) | `LB + A` / `LB + Y` |
+| Applications menu (`Super + Alt + Space`, Whisker Menu) | `LB + RB + Y` |
 | Switch workspace with wheel (`Super + wheel`) | `LB + Left stick (↑ / ↓)` |
 
 ### On-screen keyboard (`GtkLayerShell`, `Layer.TOP`, `KeyboardMode.NONE` — never steals focus)

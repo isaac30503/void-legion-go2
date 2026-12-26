@@ -1368,6 +1368,10 @@ class DesktopController:
                             (changed & BTN_DPAD_UP) and (lo & BTN_DPAD_UP)
                         ):
                             self.vk.tap_combo((KEY_LEFTSHIFT,), KEY_TAB)
+                        if (changed & BTN_Y) and (lo & BTN_Y):
+                            self.vk.tap_combo((KEY_LEFTALT,), KEY_SPACE)
+                        if changed & BTN_A:
+                            self.vk.key(KEY_ENTER, bool(lo & BTN_A))
                     else:
                         for bit, code in (
                             (BTN_DPAD_UP, KEY_UP),
@@ -1377,9 +1381,9 @@ class DesktopController:
                         ):
                             if (changed & bit) and (lo & bit):
                                 self.vk.tap_combo((), code)
-                    for bit, code in ((BTN_A, KEY_ENTER), (BTN_Y, KEY_SPACE)):
-                        if changed & bit:
-                            self.vk.key(code, bool(lo & bit))
+                        for bit, code in ((BTN_A, KEY_ENTER), (BTN_Y, KEY_SPACE)):
+                            if changed & bit:
+                                self.vk.key(code, bool(lo & bit))
                 else:
                     for bit, code in self.DESKTOP_KEYS:
                         if changed & bit:
