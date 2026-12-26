@@ -6,7 +6,9 @@
 script and configuration it uses, and the tools to apply it — so that a reinstall gives **the same
 system**, step by step, without inferring anything.
 
-What the machine ends up with: Void (glibc, runit) with Xfce on Wayland (labwc) and Xfce X11 as a backup;
+What the machine ends up with: Void (glibc, runit) with Xfce on Wayland (mangowc, with labwc and X11 as backups),
+`xfce-quick-settings`, and native desktop controller + Wayland virtual keyboard (`legion-desktop-controller`,
+without Steam in the background);
 **Game Mode like SteamOS** (gamescope on the screen, Steam's SteamOS interface, autologin into the last
 mode, switching without password, clean Steam shutdown); InputPlumber (Valve controller, gyroscope),
 fine **TDP** through DKMS, **steamos-manager** (patched), Decky with plugins made for SteamOS working as they are
@@ -31,8 +33,8 @@ CachyOS's cachy-update: panel icon, rootless checks, notifications, Void's news,
 |---|---|
 | ![Windows tiled with mangowc in dwindle layout on the Xfce desktop](docs/images/Comfortable_windows_managing_and_using_Desktop_demo.png) | ![Steam's Game Mode library](docs/images/game-mode-library.webp) |
 
-More in **[the tour](docs/tour.md)**: power-on, the desktop and its window snapping, Game Mode with Decky, the controller as
-a Steam Deck's, and a light and a heavy game.
+More in **[the tour](docs/tour.md)**: power-on, the desktop with `mangowc` tiling, `xfce-quick-settings` and the
+native virtual keyboard, Game Mode with Decky, the controller as a Steam Deck's, and a light and a heavy game.
 
 ## Status on the Legion Go 2 (83N0)
 

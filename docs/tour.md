@@ -1,7 +1,7 @@
 # A tour
 
 What the Legion Go 2 is like to use with this setup, from power-on to playing. Every picture is a screenshot of the
-real machine (1920×1200, October 2026; the two games run at 16:9, shown without their black bars). The interface is in
+real machine (1920×1200, October–December 2026; the two games run at 16:9, shown without their black bars). The interface is in
 Spanish, the machine's language; the scripts follow the system's language too ([i18n](i18n.md)). The pages linked under each one explain how it is done.
 
 ## Power-on
@@ -14,20 +14,33 @@ Steam's large circle while Steam loads (top, center: **Steam B**). The other fou
 
 ## The desktop: Xfce, set up like a modern desktop
 
-![A clean Xfce desktop: one black bar at the top with workspaces, the clock and the tray](images/desktop-xfce.webp)
+![A clean Xfce desktop: one black bar at the top with workspaces, the clock and the tray, and the rounded launcher dock at the bottom](images/desktop-xfce.webp)
 
 Xfce on Wayland (mangowc), with a single bar at the top: workspaces on the left, the clock in the middle, the tray on
-the right. The launcher dock stays hidden until the pointer reaches the bottom edge. Dark theme (Orchis), Papirus
+the right, and a rounded autohiding launcher dock at the bottom edge. Dark theme (Orchis), Papirus
 icons with green folders, one font everywhere (JetBrains Mono): still Xfce underneath, with a current look. [Xfce](5-desktop/1-xfce.md), [look and feel](5-desktop/2-look-and-feel.md)
 
 ![Windows tiled with mangowc in dwindle layout: 8 px gaps, Super Game Bro borders and xfce-quick-settings open](images/Comfortable_windows_managing_and_using_Desktop_demo.png)
 
 Windows are tiled automatically by mangowc. In *dwindle* mode, each new window splits the focused one along its
-longer side (here: the left half hosts the primary window, and the right half splits into two). Super+L toggles between
+longer side (here: the left half hosts the primary window, and the right half splits into two, with `xfce4-terminal`,
+Firefox, Thunar and `tty-clock`). Super+L toggles between
 *dwindle* and *scroller* (columns) per workspace. Every gap is the same 8 px, with 2 px borders using the Super Game
 Bro palette, and the top-right pill opens `xfce-quick-settings` (volume, mic, global brightness, Wi-Fi, Bluetooth,
 power profiles and layout switcher). Super+arrows moves focus; Super+Shift+arrows exchanges window positions.
 [mangowc](5-desktop/5-mango.md), [windows and shortcuts](5-desktop/3-windows-and-shortcuts.md)
+
+![Native Steam-Deck-style virtual keyboard on the Xfce Wayland desktop, driven by legion-desktop-controller without Steam](images/desktop-osk.webp)
+
+Desktop controller navigation and a Steam-Deck-style on-screen keyboard run natively through
+`legion-desktop-controller` (~57 MiB RSS, 0 % CPU idle), without starting Steam in the background. It reads
+InputPlumber's `deck-uhid` device directly and emits virtual mouse and keyboard events via `/dev/uinput` (right
+trackpad with debounced single-tap click, right stick pointer, left stick hi-res scroll, RT/LT clicks, and
+`Steam + Start` to pause when playing a game from the desktop). Pressing `X` opens the focusless `GtkLayerShell`
+keyboard styled with the active GTK accent color and `mangowc`'s 8 px / 2 px / 10 px geometry, complete with Cairo
+controller silhouettes (`X`, `Y`, `L2`, `R2`, `L3`), D-pad/stick and right-trackpad (+ contextual `R2`) navigation,
+press-and-hold key repeat on both gamepad and touchscreen, top/bottom `Move`, `Paste`, and a Spanish/emoji layer.
+[Controller on the desktop](6-game-mode/8-controller-on-desktop.md)
 
 ## Game Mode: SteamOS's interface
 
@@ -69,6 +82,6 @@ repositories; the same menu raises the TDP when a game needs it. [Steam](6-game-
 ---
 
 Steam, its interface and its logo are Valve's; the games and their art belong to their publishers (Nuclear Throne:
-Vlambeer; Monster Hunter Wilds: Capcom); the desktop's wallpaper is Xfce's own `xfce-mouserace.svg` (xfdesktop).
+Vlambeer; Monster Hunter Wilds: Capcom).
 The screenshots only show them in use ([THIRD_PARTY.md](../THIRD_PARTY.md)). The Steam avatar and the controller's
 serial-like id are blurred.

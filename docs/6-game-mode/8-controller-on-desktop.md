@@ -1,5 +1,7 @@
 # The controller on the desktop
 
+![Native Steam-Deck-style virtual keyboard on the Xfce Wayland desktop, driven by legion-desktop-controller](../images/desktop-osk.webp)
+
 On the desktop (Wayland `mangowc` / `labwc` or X11), **`legion-desktop-controller`** drives the pointer, scroll,
 clicks and a Steam-Deck-style virtual keyboard directly from InputPlumber's `deck-uhid` device (`/dev/hidraw*`,
 `28DE:12FB`) through `/dev/uinput` — **without running Steam in the background** and without `extest` or root
