@@ -6,6 +6,17 @@ attempts, measurements) is in the private repository's archive and, until 2026-1
 
 ## 2026-12-25
 
+- **Native desktop controller + Wayland OSK without Steam (`legion-desktop-controller`)**
+  ([Controller on the desktop](docs/6-game-mode/8-controller-on-desktop.md)):
+  replaced Steam in the background + 32-bit `extest` (broken after Steam migrated to the 64-bit `steamrt64/steam`
+  client) with `legion/desktop-controller/` (`legion-desktop-controller`, ~57 MiB RSS, 0 % CPU idle, no root).
+  Reads InputPlumber's `deck-uhid` device (`/dev/hidraw*`, `28DE:12FB`) event-driven via `GLib.io_add_watch` +
+  `inotify` hotplug on `/dev`, emits pure mouse and keyboard devices through `/dev/uinput` (right trackpad motion +
+  debounced single-tap click, right stick pointer, left stick hi-res scroll, RT/LT clicks, `Steam + Start` pause
+  toggle for desktop games), and opens a focusless `GtkLayerShell` (`Layer.TOP`, `KeyboardMode.NONE`) Steam-Deck-style
+  virtual keyboard styled with the active GTK theme accent color (`X` / `Steam + X`, navigable with D-pad/left stick,
+  right trackpad + contextual `R2`, key repeat, `Move` top/bottom, `Paste`, and Spanish/emoji layer). Updated
+  `controller-on-desktop` in `install/pieces.tsv`.
 - **Legion Go 2 internal microphone restored via WirePlumber (`50-legion-audio-mic.conf`)**
   ([Audio and Bluetooth](docs/3-hardware-support/3-audio-bluetooth.md)):
   disabled ALSA UCM on `alsa_card.pci-0000_c2_00.6` (Realtek ALC257) and disabled the dead AMD ACP PDM card

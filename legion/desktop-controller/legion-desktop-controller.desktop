@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Legion Desktop Controller
+Name[es]=Control de escritorio (mando)
+Comment=Drive the desktop and virtual keyboard with the built-in controller without Steam
+Comment[es]=Controla el escritorio y el teclado virtual con el mando integrado sin Steam
+Exec=@TARGET_HOME@/.local/bin/legion-desktop-controller
+Icon=input-gaming
+Terminal=false
+X-GNOME-Autostart-enabled=true
