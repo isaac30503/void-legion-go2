@@ -18,7 +18,7 @@ function remove-pkg --description 'Search and remove installed packages with xbp
     set -l deps_none (string escape -- (__vl_t "(none)"))
     set -l pkg_selections (begin
             xbps-query -m | sed 's/-[^-]*$//'
-            echo '--'
+            echo -- '--'
             xbps-query -s ''
         end | awk -v prot="$protected" '
             $0 == "--" { phase = 2; next }
