@@ -97,7 +97,7 @@ keys with `latam` (IdeaPad) and with `us` + `intl` (Legion).
     down, then right… Focus another window and the next one splits that one.
   - **Columns:** every column at full width; one alone, too.
 - **Focus follows the mouse**; when the keyboard moves the focus, the pointer jumps to that window.
-- **Floating:** the application finder always floats; any other window with Super+Alt+T, or cycle the global mode (dwindle → scroller → floating) with Super+T.
+- **Floating:** the application finder always floats (`650×450`, opened expanded because mangowc does not resize floating windows on expand from `--collapsed`); any other window with Super+Alt+T, or cycle the global mode (dwindle → scroller → floating) with Super+T.
 
 ### Windows
 
@@ -186,8 +186,7 @@ The window comes floating and centered; Super+Alt+T puts it back in the tiling.
 | Super+E · Ctrl+Alt+F | Thunar |
 | Super+Shift+F | Default file manager |
 | Super+Shift+N | Mousepad |
-| Super+Space · Alt+F3 | Application finder |
-| Super+R · Alt+F2 | Finder, "run" mode |
+| Super+Space · Super+R · Alt+F2 · Alt+F3 | Application finder |
 | Super+Alt+Space · Alt+F1 | Applications menu |
 | Super+Ctrl+A | Volume (pavucontrol) |
 | Super+Ctrl+B | Bluetooth (blueman) |

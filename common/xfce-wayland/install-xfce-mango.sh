@@ -37,7 +37,7 @@ if is_remove "${1:-}"; then
         t "!! the current mode is Xfce (mango): first switch to another one (sudo /usr/local/bin/switch-mode-root desktop-labwc)"
         exit 1
     fi
-    rm -f "$BIN" "$SES" "$LN" "$H/.local/bin/mango-scratchpad" "$H/.local/bin/mango-keys" "$H/.local/bin/mango-groupfocus" "$H/.local/bin/mango-wake"
+    rm -f "$BIN" "$SES" "$LN" "$H/.local/bin/mango-scratchpad" "$H/.local/bin/mango-keys" "$H/.local/bin/mango-groupfocus" "$H/.local/bin/mango-wake" "$H/.local/share/applications/xfce4-run.desktop"
     rm -rf "${CFG:?}"
     t "== removed the session, the launcher and %s (mangowc stays installed: sudo xbps-remove mangowc)" "$CFG"
     exit 0
@@ -84,6 +84,11 @@ if ! out=$(sudo -u "$U" mango -c "$CFG/config.conf.new" -p 2>&1); then
 fi
 sudo -u "$U" mv "$CFG/config.conf.new" "$CFG/config.conf"
 grep -E '^xkb_rules_' "$CFG/config.conf" | sed 's/^/   /'
+# Panel's "Run Program..." uses --collapsed, which mangowc does not resize on expand: open expanded instead.
+if [ -f /usr/share/applications/xfce4-run.desktop ]; then
+    sudo -u "$U" mkdir -p "$H/.local/share/applications"
+    sudo -u "$U" sh -c 'sed "s|^Exec=xfce4-appfinder --collapsed\$|Exec=xfce4-appfinder|" /usr/share/applications/xfce4-run.desktop > "$1"' _ "$H/.local/share/applications/xfce4-run.desktop"
+fi
 
 t "== 3. the session (%s)" "$SES"
 install -m 755 "$D/mango/startxfce4-mango" "$BIN"
