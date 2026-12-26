@@ -24,25 +24,58 @@ Remove with `bash "$B/legion/desktop-controller/install-desktop-controller.sh" -
 
 ## Controls
 
-- **Desktop mode:**
-  - **Right trackpad:** pointer + clean **single tap** after lift (65 ms hardware-flicker debounce) for left click.
-  - **Right stick:** pointer (radial deadzone + acceleration curve).
-  - **Left stick:** smooth mouse wheel (`REL_WHEEL_HI_RES` + `REL_WHEEL`).
-  - **RT / LT:** left click / right click (holdable for drag).
-  - **A / B / Y / D-pad:** Enter / Escape / Space / arrow keys.
-  - **X** (or **Steam + X**): open the on-screen keyboard.
-  - **Steam + Start:** pause / resume desktop control (leaves the controller free when playing a game from the desktop).
-- **On-screen keyboard (`GtkLayerShell`, `Layer.TOP`, `KeyboardMode.NONE` — never steals focus):**
-  - Follows the active GTK theme and accent color (`@theme_selected_bg_color`, matching `xfce-quick-settings`) and
-    `mangowc`'s 8 px gaps / 2 px border / 10 px radius.
-  - **D-pad / Left stick** or **Right trackpad** (absolute mapping): select keys.
-  - **A** (or **R2** while touching the trackpad, or clean trackpad tap, or touchscreen): type key (with auto-repeat
-    when held).
-  - **R2** (when not touching the trackpad): Enter; **L2:** momentary Shift; **L3:** Caps Lock; **X:** Backspace
-    (repeats); **Y:** Space; **LB / RB:** move text cursor left / right; **Select / Move:** toggle bottom ↔ top edge;
-    **Start / Paste:** `Ctrl+V`; **☺ / Es:** Spanish accents (`ñ`, `á é í ó ú`, `¿ ¡` via `us-intl` AltGr), emojis and
-    desktop shortcuts (`Ctrl+C/V/X/Z/A/L/W`, `Esc`, `Del`, `Home/End/PgUp/PgDn`, `Super`).
-  - **B** (or **Steam + X**): close the keyboard and return to desktop control.
+### Global
+
+| Action | Control |
+| :--- | :--- |
+| Pause / resume desktop control (frees controller for desktop games) | `Steam + Start` |
+| Open / close on-screen keyboard (OSK) | `Steam + X` |
+
+### Desktop (pointer & basic keys)
+
+| Action | Control |
+| :--- | :--- |
+| Move pointer | Right trackpad · Right stick (radial deadzone + curve) |
+| Left click / drag | `RT` (`R2`) · or clean single tap on right trackpad (65 ms debounce) |
+| Right click / drag | `LT` (`L2`) |
+| Smooth vertical scroll | Left stick (`↑` / `↓`, `REL_WHEEL_HI_RES` + `REL_WHEEL`) |
+| `Enter` / `Escape` / `Space` | `A` / `B` / `Y` |
+| Open on-screen keyboard (OSK) | `X` |
+| Arrow keys (`↑ ↓ ← →`) | `D-pad` |
+
+### Desktop — windows & workspaces (hold `LB` = `Super`)
+
+| Action | Control |
+| :--- | :--- |
+| Move window focus (`Super + arrows`) | `LB + D-pad (↑ ↓ ← →)` |
+| Next / previous virtual workspace (`Super + Tab` / `Super + Shift + Tab`) | `LB + RB + D-pad →/↓` · `LB + RB + D-pad ←/↑` |
+| Move window within the same workspace | `LB + RT + Right stick` (or right trackpad) |
+| Move window to another workspace | `LB + RT + RB + D-pad (← / →)` |
+| Resize window | `LB + LT + Right stick` (or right trackpad) |
+| Close active window (`Super + W`) | `LB + B` |
+| Terminal (`Super + Enter`) / app launcher (`Super + Space`) | `LB + A` / `LB + Y` |
+| Switch workspace with wheel (`Super + wheel`) | `LB + Left stick (↑ / ↓)` |
+
+### On-screen keyboard (`GtkLayerShell`, `Layer.TOP`, `KeyboardMode.NONE` — never steals focus)
+
+Follows the active GTK theme and accent color (`@theme_selected_bg_color`, matching `xfce-quick-settings`) and
+`mangowc`'s 8 px gaps / 2 px border / 10 px radius.
+
+| Action | Control |
+| :--- | :--- |
+| Select key | `D-pad`, Left stick, or Right trackpad (absolute mapping) |
+| Type selected key (auto-repeats when held) | `A` · `RT` (`R2`) while touching trackpad · trackpad tap · touchscreen |
+| `Enter` | `RT` (`R2`) when not touching trackpad |
+| Momentary `Shift` | Hold `LT` (`L2`) *(or on-screen `Shift` key for one-shot)* |
+| Momentary `AltGr` (`us-intl` live labels, combinable with `L2`/`L3`) | Hold `LB` (`L1`) *(or on-screen `AltGr` key for one-shot)* |
+| Caps Lock | `L3` (left stick click) |
+| `Backspace` (auto-repeats) | `X` |
+| `Space` | `Y` |
+| Move text cursor (`↑ ↓ ← →`, auto-repeats) | Right stick |
+| Move keyboard (bottom ↔ top edge) | `RB` (`R1`), `Select`, or on-screen `Move` key |
+| Paste (`Ctrl+V`) | `Start` or on-screen `Paste` key |
+| Spanish accents, emojis & `Ctrl` shortcuts | On-screen `☺ / Es` key (`ABC` to return) |
+| Close keyboard | `B` or `Steam + X` |
 
 ## Check
 

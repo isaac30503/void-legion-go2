@@ -4710,3 +4710,59 @@ msgstr "Ventana anterior del grupo"
 #: common/xfce-wayland/mango/mango-keys
 msgid "Go to that tab in the group"
 msgstr "Ir a esa pestaña del grupo"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "With controller"
+msgstr "Con mando"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Pause / resume desktop control"
+msgstr "Pausar / reanudar control de escritorio"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "On-screen keyboard (open / close)"
+msgstr "Teclado virtual (abrir / cerrar)"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Move pointer (tap R-Pad = left click)"
+msgstr "Mover puntero (toque en trackpad = clic izquierdo)"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Left click / right click (hold to drag)"
+msgstr "Clic izquierdo / clic derecho (mantener para arrastrar)"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Smooth vertical scroll"
+msgstr "Scroll vertical suave"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Enter · Esc · Space · arrow keys"
+msgstr "Enter · Esc · Espacio · flechas"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Focus the window on that side (Super+arrows)"
+msgstr "Enfocar la ventana en esa dirección (Super+flechas)"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Previous / next workspace"
+msgstr "Escritorio anterior / siguiente"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Move window (add RB+D-pad to move across workspaces)"
+msgstr "Mover ventana (añade RB+D-pad para pasarla a otro escritorio)"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Terminal · Application finder"
+msgstr "Terminal · Buscador de aplicaciones"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Shift · AltGr (us-intl) · Caps Lock"
+msgstr "Shift · AltGr (us-intl) · Bloq Mayús"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Move text cursor · move keyboard (bottom ↔ top)"
+msgstr "Mover cursor de texto · mover teclado (abajo ↔ arriba)"
+
+#: common/xfce-wayland/mango/mango-keys
+msgid "Backspace · Space · Paste (Ctrl+V) · close"
+msgstr "Borrar · Espacio · Pegar (Ctrl+V) · cerrar"

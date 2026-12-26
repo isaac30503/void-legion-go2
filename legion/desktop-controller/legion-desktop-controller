@@ -252,11 +252,24 @@ AG = (KEY_RIGHTALT,)
 CTRL = (KEY_LEFTCTRL,)
 
 
-def kc(name: str, main: str, shift: str = "", span: int = 2, mods: tuple[int, ...] = (), shiftable: bool = True, kind: str = "char", badge: str = ""):
+def kc(
+    name: str,
+    main: str,
+    shift: str = "",
+    span: int = 2,
+    mods: tuple[int, ...] = (),
+    shiftable: bool = True,
+    kind: str = "char",
+    badge: str = "",
+    altgr: str = "",
+    altgr_shift: str = "",
+):
     return {
         "span": span,
         "main": main,
         "shift": shift,
+        "altgr": altgr,
+        "altgr_shift": altgr_shift,
         "badge": badge,
         "kind": kind,
         "action": ("key", KEYS[name], shiftable, mods),
@@ -276,75 +289,76 @@ def act(main: str, action: tuple, span: int = 2, badge: str = "", shift: str = "
 
 MAIN_ROWS: list[list[dict]] = [
     [
-        kc("KEY_GRAVE", "`", "~", span=2),
-        kc("KEY_1", "1", "!", span=2),
-        kc("KEY_2", "2", "@", span=2),
-        kc("KEY_3", "3", "#", span=2),
-        kc("KEY_4", "4", "$", span=2),
-        kc("KEY_5", "5", "%", span=2),
-        kc("KEY_6", "6", "^", span=2),
-        kc("KEY_7", "7", "&", span=2),
-        kc("KEY_8", "8", "*", span=2),
-        kc("KEY_9", "9", "(", span=2),
-        kc("KEY_0", "0", ")", span=2),
-        kc("KEY_MINUS", "-", "_", span=2),
-        kc("KEY_EQUAL", "=", "+", span=2),
+        kc("KEY_GRAVE", "`", "~", span=2, altgr="`", altgr_shift="~"),
+        kc("KEY_1", "1", "!", span=2, altgr="¡", altgr_shift="¹"),
+        kc("KEY_2", "2", "@", span=2, altgr="²"),
+        kc("KEY_3", "3", "#", span=2, altgr="³"),
+        kc("KEY_4", "4", "$", span=2, altgr="¤", altgr_shift="£"),
+        kc("KEY_5", "5", "%", span=2, altgr="€"),
+        kc("KEY_6", "6", "^", span=2, altgr="¼", altgr_shift="^"),
+        kc("KEY_7", "7", "&", span=2, altgr="½"),
+        kc("KEY_8", "8", "*", span=2, altgr="¾"),
+        kc("KEY_9", "9", "(", span=2, altgr="‘"),
+        kc("KEY_0", "0", ")", span=2, altgr="’"),
+        kc("KEY_MINUS", "-", "_", span=2, altgr="¥"),
+        kc("KEY_EQUAL", "=", "+", span=2, altgr="×", altgr_shift="÷"),
         kc("KEY_BACKSPACE", "Backspace", span=4, shiftable=False, kind="act", badge="X"),
     ],
     [
         kc("KEY_TAB", "Tab", span=3, shiftable=False, kind="act"),
-        kc("KEY_Q", "q", "Q", span=2),
-        kc("KEY_W", "w", "W", span=2),
-        kc("KEY_E", "e", "E", span=2),
-        kc("KEY_R", "r", "R", span=2),
-        kc("KEY_T", "t", "T", span=2),
-        kc("KEY_Y", "y", "Y", span=2),
-        kc("KEY_U", "u", "U", span=2),
-        kc("KEY_I", "i", "I", span=2),
-        kc("KEY_O", "o", "O", span=2),
-        kc("KEY_P", "p", "P", span=2),
-        kc("KEY_LEFTBRACE", "[", "{", span=2),
-        kc("KEY_RIGHTBRACE", "]", "}", span=2),
-        kc("KEY_BACKSLASH", "\\", "|", span=3),
+        kc("KEY_Q", "q", "Q", span=2, altgr="ä", altgr_shift="Ä"),
+        kc("KEY_W", "w", "W", span=2, altgr="å", altgr_shift="Å"),
+        kc("KEY_E", "e", "E", span=2, altgr="é", altgr_shift="É"),
+        kc("KEY_R", "r", "R", span=2, altgr="®", altgr_shift="™"),
+        kc("KEY_T", "t", "T", span=2, altgr="þ", altgr_shift="Þ"),
+        kc("KEY_Y", "y", "Y", span=2, altgr="ü", altgr_shift="Ü"),
+        kc("KEY_U", "u", "U", span=2, altgr="ú", altgr_shift="Ú"),
+        kc("KEY_I", "i", "I", span=2, altgr="í", altgr_shift="Í"),
+        kc("KEY_O", "o", "O", span=2, altgr="ó", altgr_shift="Ó"),
+        kc("KEY_P", "p", "P", span=2, altgr="ö", altgr_shift="Ö"),
+        kc("KEY_LEFTBRACE", "[", "{", span=2, altgr="«", altgr_shift="“"),
+        kc("KEY_RIGHTBRACE", "]", "}", span=2, altgr="»", altgr_shift="”"),
+        kc("KEY_BACKSLASH", "\\", "|", span=3, altgr="¬", altgr_shift="¦"),
     ],
     [
         act("Caps", ("caps",), span=4, badge="L3"),
-        kc("KEY_A", "a", "A", span=2),
-        kc("KEY_S", "s", "S", span=2),
-        kc("KEY_D", "d", "D", span=2),
-        kc("KEY_F", "f", "F", span=2),
+        kc("KEY_A", "a", "A", span=2, altgr="á", altgr_shift="Á"),
+        kc("KEY_S", "s", "S", span=2, altgr="ß", altgr_shift="§"),
+        kc("KEY_D", "d", "D", span=2, altgr="ð", altgr_shift="Ð"),
+        kc("KEY_F", "f", "F", span=2, altgr="ë", altgr_shift="Ë"),
         kc("KEY_G", "g", "G", span=2),
         kc("KEY_H", "h", "H", span=2),
-        kc("KEY_J", "j", "J", span=2),
-        kc("KEY_K", "k", "K", span=2),
-        kc("KEY_L", "l", "L", span=2),
-        kc("KEY_SEMICOLON", ";", ":", span=2),
-        kc("KEY_APOSTROPHE", "'", '"', span=2),
+        kc("KEY_J", "j", "J", span=2, altgr="ï", altgr_shift="Ï"),
+        kc("KEY_K", "k", "K", span=2, altgr="œ", altgr_shift="Œ"),
+        kc("KEY_L", "l", "L", span=2, altgr="ø", altgr_shift="Ø"),
+        kc("KEY_SEMICOLON", ";", ":", span=2, altgr="¶", altgr_shift="°"),
+        kc("KEY_APOSTROPHE", "'", '"', span=2, altgr="'", altgr_shift='"'),
         kc("KEY_ENTER", "Enter", span=4, shiftable=False, kind="act", badge="R2"),
     ],
     [
         act("Shift", ("shift",), span=5, badge="L2"),
-        kc("KEY_Z", "z", "Z", span=2),
-        kc("KEY_X", "x", "X", span=2),
-        kc("KEY_C", "c", "C", span=2),
+        kc("KEY_Z", "z", "Z", span=2, altgr="æ", altgr_shift="Æ"),
+        kc("KEY_X", "x", "X", span=2, altgr="·"),
+        kc("KEY_C", "c", "C", span=2, altgr="©", altgr_shift="¢"),
         kc("KEY_V", "v", "V", span=2),
         kc("KEY_B", "b", "B", span=2),
-        kc("KEY_N", "n", "N", span=2),
-        kc("KEY_M", "m", "M", span=2),
-        kc("KEY_COMMA", ",", "<", span=2),
+        kc("KEY_N", "n", "N", span=2, altgr="ñ", altgr_shift="Ñ"),
+        kc("KEY_M", "m", "M", span=2, altgr="µ", altgr_shift="±"),
+        kc("KEY_COMMA", ",", "<", span=2, altgr="ç", altgr_shift="Ç"),
         kc("KEY_DOT", ".", ">", span=2),
-        kc("KEY_SLASH", "/", "?", span=2),
+        kc("KEY_SLASH", "/", "?", span=2, altgr="¿"),
         act("Shift", ("shift",), span=5, badge="L2"),
     ],
     [
         act("☺ / Es", ("mode", "extra"), span=3),
-        kc("KEY_SPACE", "", span=14, shiftable=False, kind="act", badge="Y"),
+        act("AltGr", ("altgr",), span=4, badge="L1"),
+        kc("KEY_SPACE", "", span=10, shiftable=False, kind="act", badge="Y"),
         kc("KEY_LEFT", "◀", span=2, shiftable=False, kind="act"),
         kc("KEY_UP", "▲", span=2, shiftable=False, kind="act"),
         kc("KEY_DOWN", "▼", span=2, shiftable=False, kind="act"),
         kc("KEY_RIGHT", "▶", span=2, shiftable=False, kind="act"),
         act("Paste", ("paste",), span=2),
-        act("Move ⌨", ("move",), span=3),
+        act("Move", ("move",), span=3, badge="R1"),
     ],
 ]
 
@@ -397,13 +411,14 @@ EXTRA_ROWS: list[list[dict]] = [
     ],
     [
         act("ABC", ("mode", "main"), span=3),
-        kc("KEY_SPACE", "", span=14, shiftable=False, kind="act", badge="Y"),
+        act("AltGr", ("altgr",), span=4, badge="L1"),
+        kc("KEY_SPACE", "", span=10, shiftable=False, kind="act", badge="Y"),
         kc("KEY_LEFT", "◀", span=2, shiftable=False, kind="act"),
         kc("KEY_UP", "▲", span=2, shiftable=False, kind="act"),
         kc("KEY_DOWN", "▼", span=2, shiftable=False, kind="act"),
         kc("KEY_RIGHT", "▶", span=2, shiftable=False, kind="act"),
         act("Paste", ("paste",), span=2),
-        act("Move ⌨", ("move",), span=3),
+        act("Move", ("move",), span=3, badge="R1"),
     ],
 ]
 
@@ -482,12 +497,17 @@ button.osk-key.osk-selected .osk-sub {
 
 
 class ButtonGlyph(Gtk.DrawingArea):
-    """Dibuja siluetas vectoriales estilo Steam (X, Y, L2, R2, L3) con Cairo."""
+    """Dibuja siluetas vectoriales estilo Steam (X, Y, L1, R1, L2, R2, L3) con Cairo."""
 
     def __init__(self, kind: str):
         super().__init__()
         self.kind = kind
-        w, h = (24, 24) if kind in ("X", "Y") else (28, 24)
+        if kind in ("X", "Y"):
+            w, h = 24, 24
+        elif kind in ("L1", "R1"):
+            w, h = 28, 18
+        else:
+            w, h = 28, 24
         self.set_size_request(w, h)
         self.set_valign(Gtk.Align.CENTER)
         self.set_halign(Gtk.Align.CENTER)
@@ -558,6 +578,44 @@ class ButtonGlyph(Gtk.DrawingArea):
             cr.set_source_rgba(bg.red, bg.green, bg.blue, 1.0)
             self._draw_text(cr, "R2", w / 2.0 - 0.5, h / 2.0 + 1.0, 10.5)
 
+        elif self.kind == "L1":
+            # Silueta de bumper izquierdo (pastilla con caída suave a la izquierda)
+            x0, x1 = 1.5, w - 1.5
+            y0, y1 = 1.5, h - 1.5
+            cr.new_path()
+            cr.move_to(x0 + 7.5, y0)
+            cr.line_to(x1 - 3.0, y0)
+            cr.arc(x1 - 3.0, y0 + 3.0, 3.0, -math.pi / 2, 0)
+            cr.line_to(x1, y1 - 3.0)
+            cr.arc(x1 - 3.0, y1 - 3.0, 3.0, 0, math.pi / 2)
+            cr.line_to(x0 + 3.0, y1)
+            cr.arc(x0 + 3.0, y1 - 3.0, 3.0, math.pi / 2, math.pi)
+            cr.line_to(x0, y0 + 7.5)
+            cr.curve_to(x0, y0 + 2.5, x0 + 2.0, y0, x0 + 7.5, y0)
+            cr.close_path()
+            cr.fill()
+            cr.set_source_rgba(bg.red, bg.green, bg.blue, 1.0)
+            self._draw_text(cr, "L1", w / 2.0 + 0.5, h / 2.0 + 0.5, 10.0)
+
+        elif self.kind == "R1":
+            # Silueta de bumper derecho (pastilla con caída suave a la derecha)
+            x0, x1 = 1.5, w - 1.5
+            y0, y1 = 1.5, h - 1.5
+            cr.new_path()
+            cr.move_to(x0 + 3.0, y0)
+            cr.line_to(x1 - 7.5, y0)
+            cr.curve_to(x1 - 2.0, y0, x1, y0 + 2.5, x1, y0 + 7.5)
+            cr.line_to(x1, y1 - 3.0)
+            cr.arc(x1 - 3.0, y1 - 3.0, 3.0, 0, math.pi / 2)
+            cr.line_to(x0 + 3.0, y1)
+            cr.arc(x0 + 3.0, y1 - 3.0, 3.0, math.pi / 2, math.pi)
+            cr.line_to(x0, y0 + 3.0)
+            cr.arc(x0 + 3.0, y0 + 3.0, 3.0, math.pi, 3 * math.pi / 2)
+            cr.close_path()
+            cr.fill()
+            cr.set_source_rgba(bg.red, bg.green, bg.blue, 1.0)
+            self._draw_text(cr, "R1", w / 2.0 - 0.5, h / 2.0 + 0.5, 10.0)
+
         elif self.kind == "L3":
             # Flecha pequeña hacia abajo encima de la seta del stick (clic de stick)
             cx = w / 2.0
@@ -598,6 +656,8 @@ class OnScreenKeyboard(Gtk.Window):
         self.anchor_top = False
         self.shift_held = False
         self.shift_oneshot = False
+        self.altgr_held = False
+        self.altgr_oneshot = False
         self.caps_lock = False
         self.row = 2
         self.col = 1
@@ -650,6 +710,10 @@ class OnScreenKeyboard(Gtk.Window):
     def shift_active(self) -> bool:
         return self.shift_held or self.shift_oneshot
 
+    @property
+    def altgr_active(self) -> bool:
+        return self.altgr_held or self.altgr_oneshot
+
     def _current_rows(self) -> list[list[dict]]:
         return MAIN_ROWS if self.mode == "main" else EXTRA_ROWS
 
@@ -664,18 +728,33 @@ class OnScreenKeyboard(Gtk.Window):
         badge = spec.get("badge", "")
         main_txt = spec["main"]
         shift_txt = spec.get("shift", "")
+        altgr_txt = spec.get("altgr", "")
+        altgr_shift_txt = spec.get("altgr_shift", "")
 
-        is_alpha = len(main_txt) == 1 and main_txt.isalpha()
-        effective_upper = (self.shift_active ^ self.caps_lock) if is_alpha else self.shift_active
-        if shift_txt and is_alpha:
-            disp_main = shift_txt if effective_upper else main_txt
-            disp_sub = ""
-        elif shift_txt:
-            disp_main = shift_txt if self.shift_active else main_txt
-            disp_sub = main_txt if self.shift_active else shift_txt
+        if self.altgr_active and altgr_txt:
+            is_ag_alpha = len(altgr_txt) == 1 and altgr_txt.isalpha()
+            effective_upper = (self.shift_active ^ self.caps_lock) if is_ag_alpha else self.shift_active
+            if altgr_shift_txt and is_ag_alpha:
+                disp_main = altgr_shift_txt if effective_upper else altgr_txt
+                disp_sub = ""
+            elif altgr_shift_txt:
+                disp_main = altgr_shift_txt if self.shift_active else altgr_txt
+                disp_sub = altgr_txt if self.shift_active else altgr_shift_txt
+            else:
+                disp_main = altgr_txt
+                disp_sub = ""
         else:
-            disp_main = main_txt
-            disp_sub = ""
+            is_alpha = len(main_txt) == 1 and main_txt.isalpha()
+            effective_upper = (self.shift_active ^ self.caps_lock) if is_alpha else self.shift_active
+            if shift_txt and is_alpha:
+                disp_main = shift_txt if effective_upper else main_txt
+                disp_sub = ""
+            elif shift_txt:
+                disp_main = shift_txt if self.shift_active else main_txt
+                disp_sub = main_txt if self.shift_active else shift_txt
+            else:
+                disp_main = main_txt
+                disp_sub = ""
 
         if badge:
             hbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
@@ -753,7 +832,11 @@ class OnScreenKeyboard(Gtk.Window):
                     ctx.remove_class("osk-selected")
 
                 act_kind = spec["action"][0]
-                if (act_kind == "shift" and self.shift_active) or (act_kind == "caps" and self.caps_lock):
+                if (
+                    (act_kind == "shift" and self.shift_active)
+                    or (act_kind == "altgr" and self.altgr_active)
+                    or (act_kind == "caps" and self.caps_lock)
+                ):
                     ctx.add_class("osk-active-mod")
                 else:
                     ctx.remove_class("osk-active-mod")
@@ -824,6 +907,11 @@ class OnScreenKeyboard(Gtk.Window):
             self.shift_held = held
             self._build_grid()
 
+    def set_altgr_held(self, held: bool) -> None:
+        if held != self.altgr_held:
+            self.altgr_held = held
+            self._build_grid()
+
     def toggle_caps(self) -> None:
         self.caps_lock = not self.caps_lock
         self._build_grid()
@@ -844,16 +932,27 @@ class OnScreenKeyboard(Gtk.Window):
         if kind == "key":
             code, shiftable, fixed_mods = action[1], action[2], action[3]
             mods = list(fixed_mods)
+            if self.altgr_active and spec["kind"] == "char" and KEY_RIGHTALT not in mods:
+                mods.append(KEY_RIGHTALT)
             is_alpha = len(spec["main"]) == 1 and spec["main"].isalpha()
             use_shift = (self.shift_active ^ self.caps_lock) if (shiftable and is_alpha) else (shiftable and self.shift_active)
             if use_shift and KEY_LEFTSHIFT not in mods:
                 mods.append(KEY_LEFTSHIFT)
             self.vk.tap_combo(tuple(mods), code)
+            rebuild = False
             if self.shift_oneshot:
                 self.shift_oneshot = False
+                rebuild = True
+            if self.altgr_oneshot and spec["kind"] == "char":
+                self.altgr_oneshot = False
+                rebuild = True
+            if rebuild:
                 self._build_grid()
         elif kind == "shift":
             self.shift_oneshot = not self.shift_oneshot
+            self._build_grid()
+        elif kind == "altgr":
+            self.altgr_oneshot = not self.altgr_oneshot
             self._build_grid()
         elif kind == "caps":
             self.toggle_caps()
@@ -886,6 +985,7 @@ class DesktopController:
         self.prev_lo = 0
         self.prev_rt = False
         self.prev_lt = False
+        self.lb_super = False
 
         # Trackpad derecho: movimiento + toque único limpio al soltar (antirebote 65 ms)
         self.finger_down = False
@@ -918,6 +1018,8 @@ class DesktopController:
         # Repetición OSK
         self.osk_nav_dir = (0, 0)
         self.osk_repeat_src = 0
+        self.osk_cursor_key = 0
+        self.osk_cursor_src = 0
         self.osk_bs_src = 0
         self.osk_key_repeat_src = 0
         self.osk_key_repeat_trigger = ""
@@ -941,7 +1043,13 @@ class DesktopController:
 
         self._try_open_hid()
 
+    def _release_lb_super(self) -> None:
+        if self.lb_super:
+            self.vk.key(KEY_LEFTMETA, False)
+            self.lb_super = False
+
     def _close_hid(self) -> None:
+        self._release_lb_super()
         if self.io_watch:
             GLib.source_remove(self.io_watch)
             self.io_watch = 0
@@ -996,11 +1104,15 @@ class DesktopController:
         if self.osk_repeat_src:
             GLib.source_remove(self.osk_repeat_src)
             self.osk_repeat_src = 0
+        if self.osk_cursor_src:
+            GLib.source_remove(self.osk_cursor_src)
+            self.osk_cursor_src = 0
         if self.osk_bs_src:
             GLib.source_remove(self.osk_bs_src)
             self.osk_bs_src = 0
         self._stop_osk_key_repeat()
         self.osk_nav_dir = (0, 0)
+        self.osk_cursor_key = 0
 
     def _stop_osk_key_repeat(self) -> None:
         if self.osk_key_repeat_src:
@@ -1033,6 +1145,7 @@ class DesktopController:
     def open_osk(self) -> None:
         if self.osk_open:
             return
+        self._release_lb_super()
         self.osk_open = True
         if self.prev_rt:
             self.vm.button(BTN_LEFT, False)
@@ -1051,6 +1164,7 @@ class DesktopController:
         self._stop_osk_repeats()
         self.osk.stop_touch_repeat()
         self.osk.set_shift_held(False)
+        self.osk.set_altgr_held(False)
         self.osk.set_trackpad_active(False)
         self.osk.hide()
         if self.debug:
@@ -1086,6 +1200,32 @@ class DesktopController:
             self.osk_repeat_src = 0
             return False
         self.osk.move_cursor(*self.osk_nav_dir)
+        return True
+
+    def _start_osk_cursor(self, key_code: int) -> None:
+        if key_code == self.osk_cursor_key:
+            return
+        if self.osk_cursor_src:
+            GLib.source_remove(self.osk_cursor_src)
+            self.osk_cursor_src = 0
+        self.osk_cursor_key = key_code
+        if key_code:
+            self.vk.tap_combo((), key_code)
+            self.osk_cursor_src = GLib.timeout_add(280, self._osk_cursor_repeat_first)
+
+    def _osk_cursor_repeat_first(self) -> bool:
+        if not self.osk_open or not self.osk_cursor_key:
+            self.osk_cursor_src = 0
+            return False
+        self.vk.tap_combo((), self.osk_cursor_key)
+        self.osk_cursor_src = GLib.timeout_add(80, self._osk_cursor_repeat_cont)
+        return False
+
+    def _osk_cursor_repeat_cont(self) -> bool:
+        if not self.osk_open or not self.osk_cursor_key:
+            self.osk_cursor_src = 0
+            return False
+        self.vk.tap_combo((), self.osk_cursor_key)
         return True
 
     def _start_osk_bs_repeat(self) -> None:
@@ -1142,6 +1282,7 @@ class DesktopController:
             if (lo & BTN_STEAM) and (changed & BTN_START) and (lo & BTN_START):
                 self.enabled = not self.enabled
                 if not self.enabled:
+                    self._release_lb_super()
                     self.close_osk()
                 state = "Activado" if self.enabled else "Pausado (modo juego)"
                 notify("Control de escritorio", state)
@@ -1161,11 +1302,21 @@ class DesktopController:
                 continue
 
             if self.osk_open:
-                self._handle_osk_report(now, lo, changed, rpx, rpy, lt_raw, rt_raw, lsx, lsy)
+                self._handle_osk_report(now, lo, changed, rpx, rpy, lt_raw, rt_raw, lsx, lsy, rsx, rsy)
                 self.prev_lo = lo
                 continue
 
             # --- Modo escritorio ---
+            lb_down = bool(lo & BTN_LB)
+            if lb_down and not self.lb_super:
+                for bit, code in self.DESKTOP_KEYS:
+                    if self.prev_lo & bit:
+                        self.vk.key(code, False)
+                self.vk.key(KEY_LEFTMETA, True)
+                self.lb_super = True
+            elif not lb_down and self.lb_super:
+                self._release_lb_super()
+
             rpad_touch = bool(lo & BTN_RPAD_TOUCH)
             if rpad_touch:
                 self.touch_off_since = 0.0
@@ -1205,9 +1356,34 @@ class DesktopController:
                     self.open_osk()
                     self.prev_lo = lo
                     continue
-                for bit, code in self.DESKTOP_KEYS:
-                    if changed & bit:
-                        self.vk.key(code, bool(lo & bit))
+                if self.lb_super:
+                    if (changed & BTN_B) and (lo & BTN_B):
+                        self.vk.tap_combo((), KEYS["KEY_W"])
+                    if lo & BTN_RB:
+                        if ((changed & BTN_DPAD_RIGHT) and (lo & BTN_DPAD_RIGHT)) or (
+                            (changed & BTN_DPAD_DOWN) and (lo & BTN_DPAD_DOWN)
+                        ):
+                            self.vk.tap_combo((), KEY_TAB)
+                        if ((changed & BTN_DPAD_LEFT) and (lo & BTN_DPAD_LEFT)) or (
+                            (changed & BTN_DPAD_UP) and (lo & BTN_DPAD_UP)
+                        ):
+                            self.vk.tap_combo((KEY_LEFTSHIFT,), KEY_TAB)
+                    else:
+                        for bit, code in (
+                            (BTN_DPAD_UP, KEY_UP),
+                            (BTN_DPAD_DOWN, KEY_DOWN),
+                            (BTN_DPAD_LEFT, KEY_LEFT),
+                            (BTN_DPAD_RIGHT, KEY_RIGHT),
+                        ):
+                            if (changed & bit) and (lo & bit):
+                                self.vk.tap_combo((), code)
+                    for bit, code in ((BTN_A, KEY_ENTER), (BTN_Y, KEY_SPACE)):
+                        if changed & bit:
+                            self.vk.key(code, bool(lo & bit))
+                else:
+                    for bit, code in self.DESKTOP_KEYS:
+                        if changed & bit:
+                            self.vk.key(code, bool(lo & bit))
 
             rx, ry = rsx / 32767.0, -rsy / 32767.0
             rmag = math.hypot(rx, ry)
@@ -1237,7 +1413,7 @@ class DesktopController:
 
         return True
 
-    def _handle_osk_report(self, now: float, lo: int, changed: int, rpx: int, rpy: int, lt_raw: int, rt_raw: int, lsx: int, lsy: int) -> None:
+    def _handle_osk_report(self, now: float, lo: int, changed: int, rpx: int, rpy: int, lt_raw: int, rt_raw: int, lsx: int, lsy: int, rsx: int, rsy: int) -> None:
         rpad_touch = bool(lo & BTN_RPAD_TOUCH)
         if rpad_touch:
             self.touch_off_since = 0.0
@@ -1272,6 +1448,16 @@ class DesktopController:
             dc = 1
         self._start_osk_nav(dr, dc)
 
+        cursor_key = 0
+        if abs(rsx) > 16000 or abs(rsy) > 16000:
+            if abs(rsx) >= abs(rsy):
+                cursor_key = KEY_RIGHT if rsx > 0 else KEY_LEFT
+            else:
+                cursor_key = KEY_UP if rsy > 0 else KEY_DOWN
+        self._start_osk_cursor(cursor_key)
+
+        self.osk.set_altgr_held(bool(lo & BTN_LB))
+
         lt_down = lt_raw > 10000 or bool(lo & BTN_LT_FULL)
         if lt_down != self.prev_lt:
             self.osk.set_shift_held(lt_down)
@@ -1305,10 +1491,8 @@ class DesktopController:
                 self.vk.tap_combo((), KEY_SPACE)
             if (changed & BTN_L3) and (lo & BTN_L3):
                 self.osk.toggle_caps()
-            if (changed & BTN_LB) and (lo & BTN_LB):
-                self.vk.tap_combo((), KEY_LEFT)
             if (changed & BTN_RB) and (lo & BTN_RB):
-                self.vk.tap_combo((), KEY_RIGHT)
+                self.osk.toggle_position()
             if (changed & BTN_SELECT) and (lo & BTN_SELECT):
                 self.osk.toggle_position()
             if (changed & BTN_START) and (lo & BTN_START):
@@ -1371,6 +1555,7 @@ class DesktopController:
         return True
 
     def close(self) -> None:
+        self._release_lb_super()
         self._stop_osk_repeats()
         if self.tick_src:
             GLib.source_remove(self.tick_src)
