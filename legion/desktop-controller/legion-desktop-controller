@@ -605,6 +605,7 @@ class OnScreenKeyboard(Gtk.Window):
         self.key_widgets: list[list[tuple[Gtk.Button, dict, float]]] = []
         self.r2_badge_widget: Gtk.Widget | None = None
         self.trackpad_active = False
+        self._touch_repeat_src = 0
 
         self.get_style_context().add_class("osk-win")
         self.set_decorated(False)
@@ -729,7 +730,9 @@ class OnScreenKeyboard(Gtk.Window):
             for c, spec in enumerate(row_specs):
                 span = spec["span"]
                 btn = self._make_key_widget(spec)
-                btn.connect("clicked", self._on_touch_click, r, c)
+                btn.connect("pressed", self._on_touch_press, r, c)
+                btn.connect("released", self._on_touch_release)
+                btn.connect("leave", self._on_touch_release)
                 self.grid.attach(btn, x, r, span, 1)
                 wrow.append((btn, spec, x + span / 2.0))
                 x += span
@@ -755,10 +758,36 @@ class OnScreenKeyboard(Gtk.Window):
                 else:
                     ctx.remove_class("osk-active-mod")
 
-    def _on_touch_click(self, _btn, r: int, c: int) -> None:
+    def stop_touch_repeat(self) -> None:
+        if self._touch_repeat_src:
+            GLib.source_remove(self._touch_repeat_src)
+            self._touch_repeat_src = 0
+
+    def _on_touch_press(self, _btn, r: int, c: int) -> None:
+        self.stop_touch_repeat()
         self.row, self.col = r, c
         self._refresh_styles()
         self.activate_selected()
+        if self.get_visible() and self.selected_is_repeatable():
+            self._touch_repeat_src = GLib.timeout_add(320, self._touch_repeat_first)
+
+    def _on_touch_release(self, *_args) -> None:
+        self.stop_touch_repeat()
+
+    def _touch_repeat_first(self) -> bool:
+        if not self.get_visible() or not self.selected_is_repeatable():
+            self._touch_repeat_src = 0
+            return False
+        self.activate_selected()
+        self._touch_repeat_src = GLib.timeout_add(75, self._touch_repeat_cont)
+        return False
+
+    def _touch_repeat_cont(self) -> bool:
+        if not self.get_visible() or not self.selected_is_repeatable():
+            self._touch_repeat_src = 0
+            return False
+        self.activate_selected()
+        return True
 
     def select_at_normalized(self, u: float, v: float) -> None:
         rows = self.key_widgets
@@ -1020,6 +1049,7 @@ class DesktopController:
             return
         self.osk_open = False
         self._stop_osk_repeats()
+        self.osk.stop_touch_repeat()
         self.osk.set_shift_held(False)
         self.osk.set_trackpad_active(False)
         self.osk.hide()
