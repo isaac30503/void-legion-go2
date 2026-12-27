@@ -43,6 +43,7 @@ CONTROLLER_BIN = os.path.expanduser("~/.local/bin/legion-desktop-controller")
 CONTROLLER_SECTIONS = {
     CTRL_DESKTOP: [
         ("Steam+Start", _("Pause / resume desktop control")),
+        ("Steam+Select", _("Toggle Xbox gamepad mode (Boosteroid / non-Steam)")),
         ("X · Steam+X", _("Open / close on-screen keyboard")),
         ("R-Pad · R-Stick", _("Move pointer")),
         ("RT · R-Pad tap", _("Left click / drag")),

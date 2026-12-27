@@ -48,6 +48,16 @@ BTN_LEFT = 0x110
 BTN_RIGHT = 0x111
 BTN_MIDDLE = 0x112
 
+BTN_EVDEV_SELECT = 0x13A
+BTN_EVDEV_START = 0x13B
+BTN_EVDEV_MODE = 0x13C
+INPUT_EVENT_FMT = "<qqHHi"
+INPUT_EVENT_SIZE = struct.calcsize(INPUT_EVENT_FMT)
+
+INPUTPLUMBER_BUS = "org.shadowblip.InputPlumber"
+INPUTPLUMBER_OBJ = "/org/shadowblip/InputPlumber/CompositeDevice0"
+INPUTPLUMBER_IFACE = "org.shadowblip.Input.CompositeDevice"
+
 _IOC_WRITE = 1
 _IOC_NONE = 0
 
@@ -223,6 +233,43 @@ def find_deck_hidraw() -> str | None:
             if os.access(dev, os.R_OK):
                 return dev
     return None
+
+
+def find_xbox_evdev() -> str | None:
+    for name_path in sorted(glob.glob("/sys/class/input/event*/device/name")):
+        try:
+            name = open(name_path, "r", encoding="utf-8", errors="ignore").read().strip()
+            if name != "Microsoft X-Box 360 pad":
+                continue
+            dev_dir = os.path.dirname(name_path)
+            vid = open(os.path.join(dev_dir, "id/vendor"), "r", encoding="utf-8", errors="ignore").read().strip().lower()
+            pid = open(os.path.join(dev_dir, "id/product"), "r", encoding="utf-8", errors="ignore").read().strip().lower()
+        except OSError:
+            continue
+        if vid == "045e" and pid == "028e":
+            dev = "/dev/input/" + name_path.split("/")[4]
+            if os.access(dev, os.R_OK):
+                return dev
+    return None
+
+
+def set_inputplumber_gamepad(target: str) -> bool:
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        bus.call_sync(
+            INPUTPLUMBER_BUS,
+            INPUTPLUMBER_OBJ,
+            INPUTPLUMBER_IFACE,
+            "SetTargetDevices",
+            GLib.Variant("(as)", ([target, "mouse", "keyboard"],)),
+            None,
+            Gio.DBusCallFlags.NONE,
+            3000,
+            None,
+        )
+        return True
+    except GLib.Error:
+        return False
 
 
 def notify(summary: str, body: str = "") -> None:
@@ -979,6 +1026,11 @@ class DesktopController:
         self.fd = -1
         self.io_watch = 0
         self.hid_path: str | None = None
+        self.xbox_mode = False
+        self.xbox_fd = -1
+        self.xbox_watch = 0
+        self.xbox_path: str | None = None
+        self.xbox_mode_btn = False
         self.enabled = True
         self.osk_open = False
 
@@ -1037,11 +1089,14 @@ class DesktopController:
             (BTN_DPAD_RIGHT, KEY_RIGHT),
         )
 
-        # Vigilar /dev por inotify para reconexión automática tras suspensión o reinicio de InputPlumber
+        # Vigilar /dev y /dev/input por inotify para reconexión automática y modo Xbox
         self._dev_monitor = Gio.File.new_for_path("/dev").monitor_directory(Gio.FileMonitorFlags.NONE, None)
         self._dev_monitor.connect("changed", self._on_dev_changed)
+        self._input_monitor = Gio.File.new_for_path("/dev/input").monitor_directory(Gio.FileMonitorFlags.NONE, None)
+        self._input_monitor.connect("changed", self._on_input_dev_changed)
 
-        self._try_open_hid()
+        if not self._try_open_hid() and find_xbox_evdev():
+            set_inputplumber_gamepad("deck-uhid")
 
     def _release_lb_super(self) -> None:
         if self.lb_super:
@@ -1088,12 +1143,119 @@ class DesktopController:
         name = gfile.get_basename() if gfile else ""
         if not name or not name.startswith("hidraw"):
             return
-        if self.fd < 0 and event_type in (
+        if not self.xbox_mode and self.fd < 0 and event_type in (
             Gio.FileMonitorEvent.CREATED,
             Gio.FileMonitorEvent.ATTRIBUTE_CHANGED,
             Gio.FileMonitorEvent.CHANGED,
         ):
             self._try_open_hid()
+
+    def _close_xbox(self) -> None:
+        if self.xbox_watch:
+            GLib.source_remove(self.xbox_watch)
+            self.xbox_watch = 0
+        if self.xbox_fd >= 0:
+            try:
+                os.close(self.xbox_fd)
+            except OSError:
+                pass
+            self.xbox_fd = -1
+        self.xbox_path = None
+        self.xbox_mode_btn = False
+
+    def _try_open_xbox(self) -> bool:
+        if not self.xbox_mode or self.xbox_fd >= 0:
+            return False
+        path = find_xbox_evdev()
+        if not path:
+            return False
+        try:
+            self.xbox_fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+        except OSError:
+            return False
+        self.xbox_path = path
+        self.xbox_mode_btn = False
+        self.xbox_watch = GLib.io_add_watch(
+            self.xbox_fd, GLib.IO_IN | GLib.IO_ERR | GLib.IO_HUP, self._on_xbox_ready
+        )
+        if self.debug:
+            print(f"[XBOX CONECTADO {path}]", flush=True)
+        return True
+
+    def _on_input_dev_changed(self, _mon, gfile, _other, event_type) -> None:
+        name = gfile.get_basename() if gfile else ""
+        if not name or not name.startswith("event"):
+            return
+        if self.xbox_mode and self.xbox_fd < 0 and event_type in (
+            Gio.FileMonitorEvent.CREATED,
+            Gio.FileMonitorEvent.ATTRIBUTE_CHANGED,
+            Gio.FileMonitorEvent.CHANGED,
+        ):
+            self._try_open_xbox()
+
+    def _on_xbox_ready(self, _fd: int, cond) -> bool:
+        if cond & (GLib.IO_ERR | GLib.IO_HUP):
+            self._close_xbox()
+            if self.xbox_mode:
+                self._try_open_xbox()
+            return False
+
+        while True:
+            try:
+                data = os.read(self.xbox_fd, INPUT_EVENT_SIZE * 16)
+            except BlockingIOError:
+                break
+            except OSError:
+                self._close_xbox()
+                if self.xbox_mode:
+                    self._try_open_xbox()
+                return False
+            if not data:
+                break
+            for off in range(0, len(data) - (len(data) % INPUT_EVENT_SIZE), INPUT_EVENT_SIZE):
+                _sec, _usec, typ, code, val = struct.unpack_from(INPUT_EVENT_FMT, data, off)
+                if typ == EV_KEY:
+                    if code == BTN_EVDEV_MODE:
+                        self.xbox_mode_btn = bool(val)
+                    elif code in (BTN_EVDEV_SELECT, BTN_EVDEV_START) and val == 1 and self.xbox_mode_btn:
+                        self.exit_xbox_mode()
+                        return False
+        return True
+
+    def enter_xbox_mode(self) -> None:
+        if self.xbox_mode:
+            return
+        self._release_lb_super()
+        self.close_osk()
+        if self.prev_rt:
+            self.vm.button(BTN_LEFT, False)
+            self.prev_rt = False
+        if self.prev_lt:
+            self.vm.button(BTN_RIGHT, False)
+            self.prev_lt = False
+        self._close_hid()
+        if not set_inputplumber_gamepad("xb360"):
+            notify("Control de escritorio", "Error al cambiar a modo Xbox")
+            self._try_open_hid()
+            return
+        self.xbox_mode = True
+        self.enabled = False
+        notify("Control de escritorio", "Modo mando Xbox (Steam+Select/Start para volver)")
+        if self.debug:
+            print("[ESTADO: Modo mando Xbox (xb360)]", flush=True)
+        self._try_open_xbox()
+
+    def exit_xbox_mode(self) -> None:
+        if not self.xbox_mode:
+            return
+        self._close_xbox()
+        self.xbox_mode = False
+        self.enabled = True
+        set_inputplumber_gamepad("deck-uhid")
+        notify("Control de escritorio", "Activado")
+        if self.debug:
+            print("[ESTADO: Activado (deck-uhid)]", flush=True)
+        self._try_open_hid()
 
     def _ensure_tick(self) -> None:
         if self.tick_src == 0:
@@ -1290,6 +1452,12 @@ class DesktopController:
                     print(f"[ESTADO: {state}]", flush=True)
                 self.prev_lo = lo
                 continue
+
+            # Modo mando Xbox (xb360) toggle: Steam + Select
+            if (lo & BTN_STEAM) and (changed & BTN_SELECT) and (lo & BTN_SELECT):
+                self.prev_lo = lo
+                self.enter_xbox_mode()
+                return False
 
             # Steam + X abre/cierra el OSK
             if self.enabled and (lo & BTN_STEAM) and (changed & BTN_X) and (lo & BTN_X):
@@ -1564,6 +1732,10 @@ class DesktopController:
         if self.tick_src:
             GLib.source_remove(self.tick_src)
             self.tick_src = 0
+        self._close_xbox()
+        if self.xbox_mode:
+            set_inputplumber_gamepad("deck-uhid")
+            self.xbox_mode = False
         self._close_hid()
         self.vm.close()
         self.vk.close()

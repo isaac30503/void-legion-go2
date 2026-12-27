@@ -4728,6 +4728,10 @@ msgid "Pause / resume desktop control"
 msgstr "Pausar / reanudar control de escritorio"
 
 #: common/xfce-wayland/mango/mango-keys
+msgid "Toggle Xbox gamepad mode (Boosteroid / non-Steam)"
+msgstr "Alternar modo mando Xbox (Boosteroid / fuera de Steam)"
+
+#: common/xfce-wayland/mango/mango-keys
 msgid "Open / close on-screen keyboard"
 msgstr "Abrir / cerrar teclado virtual (OSK)"
 

@@ -28,7 +28,8 @@ Remove with `bash "$B/legion/desktop-controller/install-desktop-controller.sh" -
 
 | Action | Control |
 | :--- | :--- |
-| Pause / resume desktop control (frees controller for desktop games) | `Steam + Start` |
+| Pause / resume desktop control (keeps `deck-uhid`, for Steam desktop games) | `Steam + Start` |
+| Toggle Xbox 360 gamepad mode (`xb360` via InputPlumber D-Bus, for Boosteroid / non-Steam / browser games) | `Steam + Select` |
 | Open / close on-screen keyboard (OSK) | `Steam + X` |
 
 ### Desktop (pointer & basic keys)
