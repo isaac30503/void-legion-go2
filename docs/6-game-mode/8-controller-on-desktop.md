@@ -29,7 +29,7 @@ Remove with `bash "$B/legion/desktop-controller/install-desktop-controller.sh" -
 | Action | Control |
 | :--- | :--- |
 | Pause / resume desktop control (keeps `deck-uhid`, for Steam desktop games) | `Steam + Start` |
-| Toggle Xbox 360 gamepad mode (`xb360` via InputPlumber D-Bus, for Boosteroid / non-Steam / browser games) | `Steam + Select` |
+| Toggle Xbox 360 gamepad mode (`xb360` via InputPlumber D-Bus, for Boosteroid / non-Steam / browser games; `Steam + Select` or `Steam + Start` returns to desktop) | `Steam + Select` |
 | Open / close on-screen keyboard (OSK) | `Steam + X` |
 
 ### Desktop (pointer & basic keys)
@@ -78,6 +78,19 @@ Follows the active GTK theme and accent color (`@theme_selected_bg_color`, match
 | Paste (`Ctrl+V`) | `Start` or on-screen `Paste` key |
 | Spanish accents, emojis & `Ctrl` shortcuts | On-screen `☺ / Es` key (`ABC` to return) |
 | Close keyboard | `B` or `Steam + X` |
+
+## Avoiding duplicate input when Steam is open on the desktop
+
+When you open Steam in desktop mode, Steam's own Desktop Configuration (`AppID 413080`, `X = SHOW_KEYBOARD`) also
+reads `/dev/hidraw*` (`28DE:12FB`), which opens Steam's OSK alongside `legion-desktop-controller`'s OSK. To disable
+Steam's desktop layout **only on this machine** (without affecting a Steam Deck sharing the same Steam Cloud account):
+
+1. In Steam: **Settings → Controller → Desktop Layout → Edit → gear icon → Switch to unique configuration for this device**.
+2. Close Steam completely.
+3. Re-run `bash "$B/legion/desktop-controller/install-desktop-controller.sh"`: when Steam is closed, it detects the
+   per-device `~/.local/share/Steam/steamapps/common/Steam Controller Configs/<id>/config/413080/28de-12fb-*.vdf`,
+   saves a `.bak` copy once, and installs `legion/desktop-controller/steam-desktop-layout-disabled.vdf` (an empty
+   layout with zero bindings). Game Mode and per-game Steam Input layouts remain untouched.
 
 ## Check
 

@@ -1,0 +1,40 @@
+"controller_mappings"
+{
+	"version"		"3"
+	"revision"		"46"
+	"title"		"Desktop Configuration (Disabled)"
+	"description"		"Empty desktop layout (handled by legion-desktop-controller)"
+	"creator"		"0"
+	"progenitor"		"local://controller_base/desktop_neptune.vdf"
+	"url"		"autosave://@VDF_PATH@"
+	"export_type"		"unknown"
+	"controller_type"		"controller_steamos_handheld"
+	"controller_caps"		"23117823"
+	"major_revision"		"0"
+	"minor_revision"		"0"
+	"timestamp"		"0"
+	"actions"
+	{
+		"Default"
+		{
+			"title"		"Desktop"
+			"legacy_set"		"1"
+		}
+	}
+	"action_layers"
+	{
+	}
+	"preset"
+	{
+		"id"		"0"
+		"name"		"Default"
+		"group_source_bindings"
+		{
+		}
+	}
+	"settings"
+	{
+		"left_trackpad_mode"		"0"
+		"right_trackpad_mode"		"0"
+	}
+}
