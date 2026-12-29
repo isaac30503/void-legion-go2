@@ -8,7 +8,9 @@
 #   - ddcutil + /etc/modules-load.d/i2c-dev.conf + /etc/udev/rules.d/45-ddcutil-i2c.rules:
 #     DDC/CI brightness for external monitors (video group);
 #   - /etc/udev/rules.d/45-platform-profile.rules: passwordless platform_profile switching (wheel);
-#   - ~/.config/autostart/{blueman,nm-applet}.desktop (Hidden=true): hides redundant tray icons.
+#   - ~/.config/autostart/{blueman,nm-applet}.desktop (Hidden=true) and Blueman's StatusIcon
+#     plugin disabled via gsettings: hides redundant tray icons (even when blueman-applet is
+#     D-Bus-activated by blueman-manager/blueman-adapters).
 #
 #   sudo sh common/xfce-wayland/quick-settings/install-quick-settings.sh            installs
 #   sudo sh common/xfce-wayland/quick-settings/install-quick-settings.sh --remove   removes
@@ -36,10 +38,28 @@ stop_daemon() {
     python3 -c 'import socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(0.3); s.connect(sys.argv[1]); s.sendall(b"quit\n"); s.close()' "$sock" 2>/dev/null || true
 }
 
+set_blueman_status_icon() {
+    command -v gsettings >/dev/null 2>&1 || return 0
+    gsettings list-schemas 2>/dev/null | grep -qx 'org.blueman.general' || return 0
+    uid=$(id -u "$U" 2>/dev/null || true)
+    bus="/run/user/$uid/bus"
+    if [ "$1" = "disable" ]; then
+        cmd="gsettings set org.blueman.general plugin-list \"['!StatusIcon']\""
+    else
+        cmd="gsettings reset org.blueman.general plugin-list"
+    fi
+    if [ -n "$uid" ] && [ -S "$bus" ]; then
+        su -s /bin/sh "$U" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=$bus $cmd" >/dev/null 2>&1 || true
+    elif command -v dbus-run-session >/dev/null 2>&1; then
+        su -s /bin/sh "$U" -c "dbus-run-session -- $cmd" >/dev/null 2>&1 || true
+    fi
+}
+
 if is_remove "${1:-}"; then
     stop_daemon
     rm -f "$BIN" "$SO" "$DESK" "$MOD" "$UDEV_DDC" "$UDEV_PP" \
           "$AUTO/blueman.desktop" "$AUTO/nm-applet.desktop"
+    set_blueman_status_icon reset
     udevadm control --reload-rules >/dev/null 2>&1 || true
     echo "Removed xfce-quick-settings. Remove plugin-24 from xfce4-panel if present and run: xfce4-panel -r"
     exit 0
@@ -100,5 +120,8 @@ Hidden=true
 EOF
 chown "$U:$U" "$AUTO/blueman.desktop" "$AUTO/nm-applet.desktop"
 chmod 644 "$AUTO/blueman.desktop" "$AUTO/nm-applet.desktop"
+# Also disable Blueman's StatusIcon plugin so D-Bus activation of org.blueman.Applet
+# (when opening blueman-manager/blueman-adapters) does not spawn blueman-tray.
+set_blueman_status_icon disable
 
 echo "Installed xfce-quick-settings. Add 'quick-settings' to panel-1 and run: xfce4-panel -r"

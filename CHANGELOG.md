@@ -4,6 +4,15 @@ The notable changes of the system and this repository, newest first. The full ac
 attempts, measurements) is in the private repository's archive and, until 2026-10-14, in the tag
 `recipe-single-file` (*History*).
 
+## 2026-12-28
+
+- **Prevent `blueman-tray` from spawning on D-Bus activation (`xfce-quick-settings`)**
+  ([Xfce](docs/5-desktop/1-xfce.md#quick-settings-menu-xfce-quick-settings)):
+  `common/xfce-wayland/quick-settings/install-quick-settings.sh` now also disables Blueman's `StatusIcon` plugin
+  (`gsettings set org.blueman.general plugin-list "['!StatusIcon']"`; reset on `--remove`) so opening
+  `blueman-manager` or `blueman-adapters` (which activates `org.blueman.Applet` via D-Bus) does not add a redundant
+  Bluetooth icon to `systray`.
+
 ## 2026-12-25
 
 - **Native desktop controller + Wayland OSK without Steam (`legion-desktop-controller`)**

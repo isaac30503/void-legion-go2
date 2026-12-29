@@ -147,7 +147,11 @@ over `GLib.MainLoop`, 0 % CPU idle, toggled directly over a Unix socket) paired 
 `xfce4-panel` 2.0 plugin (`libquicksettings.so`: network, Bluetooth, volume, battery and power icons in one pill,
 updated via D-Bus and `pactl subscribe` with zero polling). It follows the active GTK theme
 (`Orchis-Green-Dark-Compact`) and replaces the separate `pulseaudio`, `power-manager-plugin`, `salir` launcher and
-`nm-applet`/`blueman` tray icons.
+`nm-applet`/`blueman` tray icons. In addition to setting `Hidden=true` on `blueman.desktop` and `nm-applet.desktop`
+in `~/.config/autostart/`, the installer disables Blueman's `StatusIcon` plugin
+(`gsettings set org.blueman.general plugin-list "['!StatusIcon']"`) so opening `blueman-manager` or
+`blueman-adapters` (which D-Bus-activates `org.blueman.Applet`) does not spawn a redundant `blueman-tray` icon in
+the Status Tray (`systray`, which stays on `panel-1` for `void-update` and other apps).
 
 ```bash
 sudo sh "$B/common/xfce-wayland/quick-settings/install-quick-settings.sh"            # --remove undoes it
