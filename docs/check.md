@@ -67,7 +67,7 @@ grep -E "mode:|cursor:" ~/.local/state/steam-game-mode.log | tail -2   # direct 
 grep -a 'mode: direct screen' ~/.local/state/steam-game-mode.log | tail -1   # …; refresh rates 48,144
 grep -c ENABLE_GAMESCOPE_WSI /usr/local/bin/steam-game-mode   # 1
 getcap /usr/bin/gamescope                  # cap_sys_nice=eip
-DISPLAY=:0 xprop -root GAMESCOPE_VRR_ENABLED   # = 1 in Game Mode with "Habilitar VRR"
+DISPLAY=:0 xprop -root GAMESCOPE_VRR_ENABLED GAMESCOPE_VRR_CAPABLE GAMESCOPE_VRR_FEEDBACK   # 1 · 1 · 1 on eDP-1 with VRR (CAPABLE/FEEDBACK = 0 on docks without VRR)
 grep -c '^\[gpu_performance\]' /usr/share/steamos-manager/devices/legion-go-series.toml; cat /sys/class/drm/card*/device/power_dpm_force_performance_level   # 1 · auto
 sha256sum /usr/lib/steamos-manager         # cc464424414289025056eaa2ee38976aa36b6d3dc662340ebd427e4600d1586c (patched)
 sha256sum -c /usr/local/share/steamos-manager-void/sha256   # both OK

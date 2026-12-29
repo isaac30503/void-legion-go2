@@ -47,10 +47,11 @@ bit 6 (`MSA_TIMING_PAR_IGNORED`) at `0` (such as the JSAUX HB1101) expose `vrr_c
 a fixed external refresh rate, gamescope snaps the QAM FPS limit to the nearest integer divisor of the display's
 refresh period (at **200 Hz**, asking for `60` gives `15.00ms` = `66.7 FPS`, while `50` gives `20.00ms` exact). To hit
 exact **60 FPS** (`16.67ms`) through such a dock, set the external display in Steam (**Settings → Display**) to a
-multiple of 60 such as **`1920x1080@180`** (exact divisors: `180`, `90`, `60`, `45`, `36`, `30`) or
-**`1920x1080@120`** (`120`, `60`, `40`, `30`). For real VRR (`vrr_capable=1`, exact arbitrary integers like on the
-internal OLED), connect the monitor directly with a **USB-C → DisplayPort** cable to the second USB4 port, bypassing
-the dock's splitter.
+multiple of 60: **`1920x1080@120`** (verified live: `119.9976 Hz`, shown as `119 Hz` in Steam → `16.67ms`; exact
+divisors `120`, `60`, `40`, `30`) or **`1920x1080@180`** (in the EDID; divisors `180`, `90`, `60`, `45`, `36`, `30`).
+For real VRR (`vrr_capable=1`, exact arbitrary integers like on the internal OLED), a direct **USB-C → DisplayPort**
+cable to the second USB4 port bypassing the dock's splitter should let `amdgpu` negotiate DPCD directly (not yet
+tested live on this monitor).
 
 **Game's limiter or Steam's?** The same power use. Steam's is very regular and one control for all games, but may add
 some input latency; a game's good limiter can respond better. Default: Steam's, with VRR; in shooters or fighting
