@@ -212,6 +212,7 @@ EOF
     out=$(sc journalctl -u plugin_loader -o cat | head -1); check "sc: journalctl without -b: older lines too" "before this boot" "$out"
     out=$(sc journalctl -u plugin_loader -o cat --grep 'decky'); check "sc: --grep lowercase = case-insensitive" "Decky Started" "$out"
     out=$(sc journalctl -u plugin_loader -o cat --grep 'DECKY'); check "sc: --grep with a capital = case-sensitive" "-- No entries --" "$out"
+    out=$(sc journalctl -u plugin_loader --since "-10 days" --grep '^Decky' --no-pager); check "sc: --since '-10 days' and anchored --grep on short output" yes "$(case $out in *' Decky Started') echo yes ;; esac)"
     sc journalctl -b -1 -k >/dev/null 2>&1; check "sc: journalctl -b -1 (previous boots are not kept)" 1 $?
 
     # runtime sleep.target.wants unit (Panel de Control's SleepCoreGuard): daemon-reload collects ExecStart into
