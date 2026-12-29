@@ -4810,3 +4810,55 @@ msgstr "Pegar (Ctrl+V)"
 #: common/xfce-wayland/mango/mango-keys
 msgid "Close on-screen keyboard"
 msgstr "Cerrar teclado virtual"
+
+#: common/void-update/void-update
+msgid "install or update Proton-CachyOS (SLR stable) with a fixed Steam tool name"
+msgstr "instala o actualiza Proton-CachyOS (SLR estable) con nombre fijo en Steam"
+
+#: common/void-update/lib/list.sh
+msgid "Proton-CachyOS (%s):"
+msgstr "Proton-CachyOS (%s):"
+
+#: common/void-update/void-update-tray
+msgid "Proton-CachyOS (%s)"
+msgstr "Proton-CachyOS (%s)"
+
+#: common/void-update/lib/proton-cachyos.sh
+msgid "Proton-CachyOS: could not query latest release"
+msgstr "Proton-CachyOS: no se pudo consultar la última versión"
+
+#: common/void-update/lib/proton-cachyos.sh
+msgid "Proton-CachyOS is already up to date (%s)"
+msgstr "Proton-CachyOS ya está al día (%s)"
+
+#: common/void-update/lib/proton-cachyos.sh
+msgid "Proton-CachyOS: updating %s -> %s (%s)"
+msgstr "Proton-CachyOS: actualizando %s -> %s (%s)"
+
+#: common/void-update/lib/proton-cachyos.sh
+msgid "Proton-CachyOS: installing %s (%s)"
+msgstr "Proton-CachyOS: instalando %s (%s)"
+
+#: common/void-update/lib/proton-cachyos.sh
+msgid "Proton-CachyOS: download failed (%s)"
+msgstr "Proton-CachyOS: falló la descarga (%s)"
+
+#: common/void-update/lib/proton-cachyos.sh
+msgid "Proton-CachyOS: checksum verification failed"
+msgstr "Proton-CachyOS: falló la verificación sha512sum"
+
+#: common/void-update/lib/proton-cachyos.sh
+msgid "Proton-CachyOS: extraction failed"
+msgstr "Proton-CachyOS: falló la extracción"
+
+#: common/void-update/lib/proton-cachyos.sh
+msgid "Proton-CachyOS: a game is currently running with it; the new version will apply on next launch"
+msgstr "Proton-CachyOS: hay un juego corriendo con él; la nueva versión se usará al relanzarlo"
+
+#: common/void-update/lib/proton-cachyos.sh
+msgid "Proton-CachyOS installed (%s): restart Steam to select \"Proton-CachyOS (SLR)\""
+msgstr "Proton-CachyOS instalado (%s): reinicia Steam para seleccionar \"Proton-CachyOS (SLR)\""
+
+#: common/void-update/lib/proton-cachyos.sh
+msgid "Proton-CachyOS updated to %s"
+msgstr "Proton-CachyOS actualizado a %s"

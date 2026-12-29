@@ -22,6 +22,7 @@ void-update --tray --enable      # starts the icon now and at every login (~/.co
 | `void-update -s`, `--services` | services running old code (asks to restart them) |
 | `void-update --summary [-v]` | only the summary, without syncing, `sudo` or changes (`-v`: the detail of every line) |
 | `void-update --systemd [--ack]` | [systemd-compat](../2-base-system/4-systemd-compat.md): its installation, the programs that call systemd (what changed in their code since the last review) and the requests not served; `--ack` marks it reviewed |
+| `void-update --install-proton-cachyos` | installs or updates **Proton-CachyOS (SLR stable)** (`x86_64_v3` when supported, `sha512sum`-verified) into `~/.local/share/Steam/compatibilitytools.d/proton-cachyos-slr` with a fixed key (`proton-cachyos-slr`, display name `Proton-CachyOS (SLR)`) so games keep using it across updates. Once installed (`.version` present), `void-update --check`, the tray icon, and `void-update` track and update it automatically; on machines without it no GitHub queries are made |
 | `void-update --tray [--enable\|--disable]` | the icon (Ayatana AppIndicator) |
 | `void-update --gen-config` · `--show-config` · `--edit-config` | `~/.config/void-update/void-update.conf` (interval, notifications, Flatpak, news, icon style; see `void-update.conf.example`) |
 

@@ -196,7 +196,7 @@ class Tray:
 
     def refresh(self):
         state = read("state").strip() or "up-to-date"
-        pk, fp = lines("packages"), lines("flatpak")
+        pk, fp, pr = lines("packages"), lines("flatpak"), lines("proton")
         n = len(lines("all")) if state != "up-to-date" else 0
         if state == "available" and n == 0:
             state = "up-to-date"
@@ -220,14 +220,16 @@ class Tray:
         else:
             head.set_sensitive(False)
         menu.append(head)
-        kinds = (1 if pk else 0) + (1 if fp else 0)
+        kinds = (1 if pk else 0) + (1 if fp else 0) + (1 if pr else 0)
         if state == "available":
             if kinds >= 2:
-                menu.append(self.build_list_menu(_("All (%s)") % (len(pk) + len(fp)), pk + fp))
+                menu.append(self.build_list_menu(_("All (%s)") % (len(pk) + len(fp) + len(pr)), pk + fp + pr))
             if pk:
                 menu.append(self.build_list_menu(_("Packages (%s)") % len(pk), pk))
             if fp:
                 menu.append(self.build_list_menu(_("Flatpak (%s)") % len(fp), fp))
+            if pr:
+                menu.append(self.build_list_menu(_("Proton-CachyOS (%s)") % len(pr), pr))
         menu.append(Gtk.SeparatorMenuItem())
         last = self.last_check()
         if last:

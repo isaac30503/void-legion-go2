@@ -90,7 +90,8 @@ vu_steps() {
         echo; echo "${c_blue}==>${c_off}${c_bold} Flatpak${c_off}"
         flatpak update -y && : > "$VU_STATE/flatpak"
     fi
-    cat "$VU_STATE/packages" "$VU_STATE/flatpak" > "$VU_STATE/all"
+    vu_proton_update || true
+    cat "$VU_STATE/packages" "$VU_STATE/flatpak" "$VU_STATE/proton" > "$VU_STATE/all"
 
     # Orphans except the kernels (linuxX.Y), which stay as backup
     local orphans kernels remove

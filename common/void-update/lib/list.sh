@@ -23,9 +23,9 @@ vu_color_versions() {
 
 # vu_print_list: prints what is pending; returns 1 if nothing is
 vu_print_list() {
-    local np nf
-    np=$(vu_count "$VU_STATE/packages"); nf=$(vu_count "$VU_STATE/flatpak")
-    [ $((np + nf)) -gt 0 ] || return 1
+    local np nf npr
+    np=$(vu_count "$VU_STATE/packages"); nf=$(vu_count "$VU_STATE/flatpak"); npr=$(vu_count "$VU_STATE/proton")
+    [ $((np + nf + npr)) -gt 0 ] || return 1
     if [ "$np" -gt 0 ]; then
         step "Packages (%s):" "$np"
         vu_color_versions < "$VU_STATE/packages" | column -t
@@ -34,6 +34,11 @@ vu_print_list() {
         [ "$np" -gt 0 ] && echo
         step "Flatpak (%s):" "$nf"
         column -t < "$VU_STATE/flatpak"
+    fi
+    if [ "$npr" -gt 0 ]; then
+        [ $((np + nf)) -gt 0 ] && echo
+        step "Proton-CachyOS (%s):" "$npr"
+        vu_color_versions < "$VU_STATE/proton" | column -t
     fi
     return 0
 }

@@ -47,7 +47,8 @@ vu_check() {
             | sed '/^[[:space:]]*$/d' > "$VU_STATE/flatpak.new" || true
     fi
     mv -f "$VU_STATE/flatpak.new" "$VU_STATE/flatpak"
-    cat "$VU_STATE/packages" "$VU_STATE/flatpak" > "$VU_STATE/all"
+    vu_proton_check
+    cat "$VU_STATE/packages" "$VU_STATE/flatpak" "$VU_STATE/proton" > "$VU_STATE/all"
     date +%s > "$VU_STATE/last-check"
     local n; n=$(vu_count "$VU_STATE/all")
     if [ "$n" -gt 0 ]; then
