@@ -41,6 +41,17 @@ and with those fabricated modes every other refresh is lost (40 → 120 Hz → 2
 the panel stays at its native 144 Hz and waits for each frame: the limit is exact (40 → `refresh cycle: 25.00ms`). No
 flicker or brightness change with VRR on this OLED. Without VRR, use limits that divide 144 (36, 48, 72).
 
+**External monitors through USB-C docks:** even with Adaptive-Sync enabled in the monitor OSD and advertised in its
+EDID, docks that convert DP→HDMI (`subconnector=HDMIA`) or use a DP branch/splitter chip that leaves DPCD `0x0007`
+bit 6 (`MSA_TIMING_PAR_IGNORED`) at `0` (such as the JSAUX HB1101) expose `vrr_capable=0` in `amdgpu`. Without VRR on
+a fixed external refresh rate, gamescope snaps the QAM FPS limit to the nearest integer divisor of the display's
+refresh period (at **200 Hz**, asking for `60` gives `15.00ms` = `66.7 FPS`, while `50` gives `20.00ms` exact). To hit
+exact **60 FPS** (`16.67ms`) through such a dock, set the external display in Steam (**Settings → Display**) to a
+multiple of 60 such as **`1920x1080@180`** (exact divisors: `180`, `90`, `60`, `45`, `36`, `30`) or
+**`1920x1080@120`** (`120`, `60`, `40`, `30`). For real VRR (`vrr_capable=1`, exact arbitrary integers like on the
+internal OLED), connect the monitor directly with a **USB-C → DisplayPort** cable to the second USB4 port, bypassing
+the dock's splitter.
+
 **Game's limiter or Steam's?** The same power use. Steam's is very regular and one control for all games, but may add
 some input latency; a game's good limiter can respond better. Default: Steam's, with VRR; in shooters or fighting
 games, if the controls feel heavy, the game's with Steam's off. **Never both with different values** (they fight and
