@@ -3055,6 +3055,10 @@ msgid "No service needs a restart after the update"
 msgstr "Ningún servicio necesita reiniciarse tras la actualización"
 
 #: common/void-update/lib/services.sh
+msgid "Not offered for restart (apply on reboot or managed on demand): %s"
+msgstr "No se ofrecen para reiniciar (aplican al reiniciar o son bajo demanda): %s"
+
+#: common/void-update/lib/services.sh
 msgid "This service runs old code and needs a restart to use the update:"
 msgstr "Este servicio corre código viejo y necesita reiniciarse para usar la actualización:"
 
