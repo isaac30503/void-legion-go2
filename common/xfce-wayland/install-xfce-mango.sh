@@ -37,7 +37,7 @@ if is_remove "${1:-}"; then
         t "!! the current mode is Xfce (mango): first switch to another one (sudo /usr/local/bin/switch-mode-root desktop-labwc)"
         exit 1
     fi
-    rm -f "$BIN" "$SES" "$LN" "$H/.local/bin/mango-scratchpad" "$H/.local/bin/mango-keys" "$H/.local/bin/mango-groupfocus" "$H/.local/bin/mango-wake" "$H/.local/share/applications/xfce4-run.desktop"
+    rm -f "$BIN" "$SES" "$LN" "$H/.local/bin/mango-scratchpad" "$H/.local/bin/mango-keys" "$H/.local/bin/mango-groupfocus" "$H/.local/bin/mango-wake" "$H/.local/bin/volume" "$H/.local/share/applications/xfce4-run.desktop"
     rm -rf "${CFG:?}"
     t "== removed the session, the launcher and %s (mangowc stays installed: sudo xbps-remove mangowc)" "$CFG"
     exit 0
@@ -64,6 +64,7 @@ sudo -u "$U" install -m 755 "$D/mango/mango-scratchpad" "$H/.local/bin/mango-scr
 sudo -u "$U" install -m 755 "$D/mango/mango-keys" "$H/.local/bin/mango-keys"
 sudo -u "$U" install -m 755 "$D/mango/mango-groupfocus" "$H/.local/bin/mango-groupfocus"
 sudo -u "$U" install -m 755 "$D/mango/mango-wake" "$H/.local/bin/mango-wake"
+sudo -u "$U" install -m 755 "$D/mango/volume" "$H/.local/bin/volume"
 # Their Spanish: the user's copy of the catalogs (install_i18n_user, but for the target user: this runs as root).
 _copy_i18n "$H/.local/share/void-legion" "$H/.local/share/void-legion/lib"
 chown -R "$U:" "$H/.local/share/void-legion"

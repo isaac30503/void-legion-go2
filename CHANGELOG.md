@@ -6,6 +6,12 @@ attempts, measurements) is in the private repository's archive and, until 2026-1
 
 ## 2027-01-02
 
+- **Hardware volume OSD notification (`volume`, `xfce-mango`)**
+  ([mango](docs/5-desktop/5-mango.md)):
+  added `common/xfce-wayland/mango/volume` (installed to `~/.local/bin/volume` by `install-xfce-mango.sh`, bound to
+  `XF86AudioRaiseVolume`/`LowerVolume`/`Mute`/`MicMute` in `mango/config.conf` and matched in `mango-keys`). Adjusts
+  PipeWire via `wpctl` (unmuting on volume up) and updates a single `xfce4-notifyd` notification in-place using
+  `notify-send -p` / `-r` (`replaces_id` in `$XDG_RUNTIME_DIR/volume-notify-*.id`) with a native `int:value` bar.
 - **Quick Settings touch OSK layering & Wi-Fi UX (`xfce-quick-settings`, `legion-desktop-controller`)**
   ([Xfce](docs/5-desktop/1-xfce.md#quick-settings-menu-xfce-quick-settings)):
   moved `legion-osk` (`legion/desktop-controller/legion-desktop-controller`) to `GtkLayerShell.Layer.OVERLAY` and

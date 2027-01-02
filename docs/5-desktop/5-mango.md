@@ -198,7 +198,7 @@ The window comes floating and centered; Super+Alt+T puts it back in the tiling.
 | Super+K | This table of shortcuts (again to close it; see below) |
 | Super+Escape · Ctrl+Alt+Delete | Xfce's log out / shut down / reboot (it asks first) |
 | Print · Shift+Print · Ctrl+Print | Screenshot: whole screen / region / window |
-| Volume, mute and microphone keys | `wpctl` |
+| Volume, mute and microphone keys | `volume` (`wpctl` + in-place `xfce4-notifyd` progress notification) |
 | Brightness keys | `brightness`, 10 at a time |
 
 ### Switching modes

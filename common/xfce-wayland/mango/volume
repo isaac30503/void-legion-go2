@@ -1,0 +1,79 @@
+#!/bin/sh
+# volume up | down | mute | mic-mute — adjusts PipeWire volume/mute via wpctl and updates a single
+# xfce4-notifyd notification in-place (replaces_id via -p/-r) with a progress bar.
+set -eu
+
+case "${1:-}" in
+    up)
+        wpctl set-mute @DEFAULT_AUDIO_SINK@ 0
+        wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+        target="@DEFAULT_AUDIO_SINK@"
+        kind="sink"
+        ;;
+    down)
+        wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+        target="@DEFAULT_AUDIO_SINK@"
+        kind="sink"
+        ;;
+    mute)
+        wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+        target="@DEFAULT_AUDIO_SINK@"
+        kind="sink"
+        ;;
+    mic-mute)
+        wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+        target="@DEFAULT_AUDIO_SOURCE@"
+        kind="source"
+        ;;
+    *)
+        echo "usage: volume up|down|mute|mic-mute" >&2
+        exit 2
+        ;;
+esac
+
+command -v notify-send >/dev/null 2>&1 || exit 0
+out=$(wpctl get-volume "$target" 2>/dev/null) || exit 0
+pct=$(printf '%s\n' "$out" | awk '{printf "%d", ($2 * 100) + 0.5}')
+muted=0
+case "$out" in *"[MUTED]"*) muted=1 ;; esac
+
+if [ "$kind" = "source" ]; then
+    title="Micrófono"
+    if [ "$muted" -eq 1 ]; then
+        icon="microphone-sensitivity-muted-symbolic"
+        body="Silenciado"
+        val=0
+    else
+        icon="microphone-sensitivity-high-symbolic"
+        body="${pct} %"
+        val="$pct"
+    fi
+else
+    title="Volumen"
+    if [ "$muted" -eq 1 ] || [ "$pct" -eq 0 ]; then
+        icon="audio-volume-muted-symbolic"
+        if [ "$muted" -eq 1 ]; then body="Silenciado"; else body="0 %"; fi
+        val=0
+    elif [ "$pct" -lt 34 ]; then
+        icon="audio-volume-low-symbolic"
+        body="${pct} %"
+        val="$pct"
+    elif [ "$pct" -lt 67 ]; then
+        icon="audio-volume-medium-symbolic"
+        body="${pct} %"
+        val="$pct"
+    else
+        icon="audio-volume-high-symbolic"
+        body="${pct} %"
+        val="$pct"
+    fi
+fi
+
+id_file="${XDG_RUNTIME_DIR:-/tmp}/volume-notify-${kind}.id"
+prev_id=$(cat "$id_file" 2>/dev/null || true)
+case "$prev_id" in ''|*[!0-9]*) prev_id="" ;; esac
+
+set -- -p -t 1500 -a "Xfce volume control" -i "$icon" -h "int:value:$val"
+[ -n "$prev_id" ] && set -- -r "$prev_id" "$@"
+new_id=$(notify-send "$@" "$title" "$body" 2>/dev/null || true)
+[ -n "$new_id" ] && printf '%s\n' "$new_id" > "$id_file"
