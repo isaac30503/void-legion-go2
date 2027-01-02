@@ -4,6 +4,17 @@ The notable changes of the system and this repository, newest first. The full ac
 attempts, measurements) is in the private repository's archive and, until 2026-10-14, in the tag
 `recipe-single-file` (*History*).
 
+## 2027-01-02
+
+- **Quick Settings touch OSK layering & Wi-Fi UX (`xfce-quick-settings`, `legion-desktop-controller`)**
+  ([Xfce](docs/5-desktop/1-xfce.md#quick-settings-menu-xfce-quick-settings)):
+  moved `legion-osk` (`legion/desktop-controller/legion-desktop-controller`) to `GtkLayerShell.Layer.OVERLAY` and
+  `xfce-quick-settings` (`common/xfce-wayland/quick-settings/xfce-quick-settings`) to `GtkLayerShell.Layer.TOP` so
+  touchscreen taps on the virtual keyboard do not hit the Quick Settings backdrop and close the menu; improved
+  `_connect_wifi()` with an inline `Gtk.Spinner` (`Conectando a <ssid>…`), re-entrancy guard (`_wifi_connecting`),
+  band-ladder profile selection (`<ssid> (6 GHz)` → `<ssid> (5 GHz)` → `<ssid>` via `nmcli --wait 30 con up`),
+  `timeout_ms=35000` with human-readable timeout errors, and full `nmcli` error messages on failure.
+
 ## 2026-12-28
 
 - **Prevent `blueman-tray` from spawning on D-Bus activation (`xfce-quick-settings`)**

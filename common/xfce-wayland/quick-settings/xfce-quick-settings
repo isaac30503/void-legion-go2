@@ -430,11 +430,12 @@ def run_cmd_async(argv, callback=None, timeout_ms=5000):
         return
 
     cancellable = Gio.Cancellable.new()
-    state = {"done": False, "tid": 0}
+    state = {"done": False, "tid": 0, "timed_out": False}
 
     def _on_timeout():
         state["tid"] = 0
         if not state["done"]:
+            state["timed_out"] = True
             cancellable.cancel()
             try:
                 proc.force_exit()
@@ -456,7 +457,8 @@ def run_cmd_async(argv, callback=None, timeout_ms=5000):
             out_s = (out or "").strip()
             err_s = (err or "").strip()
         except Exception as exc:
-            rc, out_s, err_s = 1, "", str(exc)
+            rc, out_s = 1, ""
+            err_s = "Tiempo de espera agotado" if state["timed_out"] else str(exc)
         if callback:
             callback(rc, out_s, err_s)
 
@@ -684,6 +686,17 @@ def parse_saved_wifi_ssids(out):
         if line.startswith("802-11-wireless:"):
             saved.add(line.split(":", 1)[1].strip())
     return saved
+
+
+def resolve_saved_wifi_profile(ssid, saved):
+    """Elige el peldaño más alto de la escalera de bandas si existe el perfil base."""
+    if ssid not in saved:
+        return None
+    for suffix in (" (6 GHz)", " (5 GHz)", ""):
+        cand = f"{ssid}{suffix}"
+        if cand in saved:
+            return cand
+    return None
 
 
 def parse_mango_layout(out):
@@ -1364,6 +1377,7 @@ class QuickSettingsWindow(Gtk.Window):
         self._updating_bl = False
         self._active_submenu = None
         self._submenu_arrows = {}
+        self._wifi_connecting = False
 
         # Estado inicial desde caché del daemon (0 subprocesos síncronos)
         c = daemon.cache
@@ -1398,7 +1412,7 @@ class QuickSettingsWindow(Gtk.Window):
 
         GtkLayerShell.init_for_window(self)
         GtkLayerShell.set_namespace(self, "xfce-quick-settings")
-        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.TOP)
         GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
         for edge in (
             GtkLayerShell.Edge.TOP,
@@ -2448,7 +2462,9 @@ class QuickSettingsWindow(Gtk.Window):
                     "network-wireless-signal-weak-symbolic"
                 )
                 right = "object-select-symbolic" if n["active"] else (
-                    "network-wireless-encrypted-symbolic" if (n["security"] and n["ssid"] not in saved) else None
+                    "network-wireless-encrypted-symbolic"
+                    if (n["security"] and resolve_saved_wifi_profile(n["ssid"], saved) is None)
+                    else None
                 )
                 b = self._sub_button(ico, n["ssid"], selected=n["active"], right_icon=right)
                 b.connect("clicked", self._on_wifi_row_click, n, saved, box)
@@ -2472,10 +2488,11 @@ class QuickSettingsWindow(Gtk.Window):
         if net["active"]:
             return
         ssid = net["ssid"]
-        if net["security"] and ssid not in saved:
+        profile = resolve_saved_wifi_profile(ssid, saved)
+        if net["security"] and profile is None:
             self._show_wifi_password_prompt(box, ssid)
             return
-        self._connect_wifi(ssid, None, box)
+        self._connect_wifi(ssid, None, box, profile=profile)
 
     def _show_wifi_password_prompt(self, box, ssid, err_msg=None):
         self._clear_box(box)
@@ -2513,25 +2530,49 @@ class QuickSettingsWindow(Gtk.Window):
             box.foreach(lambda w: w.show_all())
         entry.grab_focus()
 
-    def _connect_wifi(self, ssid, password, box):
+    def _connect_wifi(self, ssid, password, box, profile=None):
+        if self._wifi_connecting:
+            return
+        self._wifi_connecting = True
         self.lbl_wifi_sub.set_text("Conectando…")
-        cmd = ["nmcli", "dev", "wifi", "connect", ssid]
-        if password:
-            cmd += ["password", password]
+
+        self._clear_box(box)
+        self._sub_header(box, "network-wireless-signal-good-symbolic", f"Conectar a {ssid}")
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=_sc(8, self._ui_scale))
+        spinner = Gtk.Spinner()
+        spinner.start()
+        lbl = Gtk.Label(label=f"Conectando a {ssid}…", xalign=0)
+        lbl.get_style_context().add_class("qs-sub-muted")
+        row.pack_start(spinner, False, False, 0)
+        row.pack_start(lbl, True, True, 0)
+        box.pack_start(row, False, False, 4)
+        if box.get_visible():
+            box.foreach(lambda w: w.show_all())
+
+        if password is None:
+            cmd = ["nmcli", "--wait", "30", "con", "up", "id", profile or ssid]
+        else:
+            cmd = ["nmcli", "--wait", "30", "dev", "wifi", "connect", ssid]
+            if password:
+                cmd += ["password", password]
 
         def _after(rc, _out, err):
+            self._wifi_connecting = False
             if not self._alive:
                 return
             self._refresh_wifi_dbus()
-            if rc != 0 and password is not None:
+            if rc != 0:
                 msg = "No se pudo conectar (revisa la contraseña)"
                 if err:
-                    msg = f"Error: {err.splitlines()[0][:60]}"
+                    first = err.splitlines()[0].strip()
+                    if first.lower().startswith("error:"):
+                        first = first[6:].strip()
+                    msg = f"Error: {first}"
                 self._show_wifi_password_prompt(box, ssid, msg)
                 return
             self._populate_wifi(box, rescan=False)
 
-        run_cmd_async(cmd, _after, timeout_ms=20000)
+        run_cmd_async(cmd, _after, timeout_ms=35000)
 
     def _populate_bt(self, box):
         self._clear_box(box)

@@ -158,7 +158,9 @@ sudo sh "$B/common/xfce-wayland/quick-settings/install-quick-settings.sh"       
 ```
 
 Includes global output/mic volume sliders (filtering unavailable HDMI ports), global brightness (internal backlight
-+ external monitors via `ddcutil` and `i2c-dev`), Wi-Fi/Bluetooth inline menus, passwordless `platform_profile`
++ external monitors via `ddcutil` and `i2c-dev`), Wi-Fi/Bluetooth inline menus (with inline spinner feedback when
+connecting to Wi-Fi; runs on `Layer.TOP` so `legion-osk` on `Layer.OVERLAY` receives touchscreen taps without closing
+the menu), passwordless `platform_profile`
 switching (`45-platform-profile.rules`; `switch-mode-root` stops `decky` on desktop so Decky's TDP plugin stays
 scoped to Game Mode), Do Not Disturb (`xfce4-notifyd`), and global `mangowc` layout switching (`Dwindle`,
 `Scroller`, `Floating`).
