@@ -78,6 +78,10 @@ if [ -n "$LAY" ]; then
     sed -i "s/^xkb_rules_layout=.*/xkb_rules_layout=$LAY/" "$CFG/config.conf.new"
     if [ -n "$VAR" ]; then sed -i "/^xkb_rules_layout=/a xkb_rules_variant=$VAR" "$CFG/config.conf.new"; fi
 fi
+# High-DPI handheld internal panel (Legion Go 2 eDP-1 1920x1200): 1.25x scale on eDP-1 only (keeps IdeaPad 1366x768 at 1.0).
+if grep -q '^1920x1200$' /sys/class/drm/card*-eDP-1/modes 2>/dev/null; then
+    sed -i '/^monitor_rule=name:\^(DP|HDMI)-,primary:1$/a monitor_rule=name:eDP-1,scale:1.25' "$CFG/config.conf.new"
+fi
 if ! out=$(sudo -u "$U" mango -c "$CFG/config.conf.new" -p 2>&1); then
     printf '%s\n' "$out"; rm -f "$CFG/config.conf.new"
     t "!! mango does not accept the configuration: nothing was changed"

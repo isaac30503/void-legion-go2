@@ -728,7 +728,7 @@ def get_monitor_metrics():
                     mon_w, mon_h = geo.width, geo.height
     except Exception:
         pass
-    scale = max(0.78, min(mon_w / 1920.0, mon_h / 1080.0))
+    scale = 1.0 if (mon_w >= 1440 and mon_h >= 820) else max(0.78, min(mon_w / 1920.0, mon_h / 1080.0))
     return mon_w, mon_h, scale
 
 
