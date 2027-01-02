@@ -469,6 +469,8 @@ EXTRA_ROWS: list[list[dict]] = [
     ],
 ]
 
+OSK_BASE_KEY_H = 54
+
 OSK_CSS = b"""
 window.osk-win {
     background-color: transparent;
@@ -487,7 +489,7 @@ button.osk-key {
     color: @theme_fg_color;
     border: 2px solid transparent;
     border-radius: 10px;
-    min-height: 54px;
+    min-height: __KEY_H__px;
     padding: 3px 6px;
     box-shadow: none;
     text-shadow: none;
@@ -512,7 +514,7 @@ button.osk-key.osk-selected {
 }
 .osk-sub {
     color: alpha(@theme_fg_color, 0.48);
-    font-size: 11px;
+    font-size: __SUB_FS__px;
     font-weight: 500;
 }
 button.osk-key.osk-selected .osk-sub {
@@ -520,7 +522,7 @@ button.osk-key.osk-selected .osk-sub {
 }
 .osk-main {
     color: @theme_fg_color;
-    font-size: 16px;
+    font-size: __MAIN_FS__px;
     font-weight: 700;
 }
 .osk-badge {
@@ -738,11 +740,12 @@ class OnScreenKeyboard(Gtk.Window):
         GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, 8)
         GtkLayerShell.set_exclusive_zone(self, 0)
 
-        provider = Gtk.CssProvider()
-        provider.load_from_data(OSK_CSS)
+        self._css_provider = Gtk.CssProvider()
+        self._css_key_h = 0
         Gtk.StyleContext.add_provider_for_screen(
-            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            Gdk.Screen.get_default(), self._css_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
+        self.update_metrics()
 
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         card.get_style_context().add_class("osk-card")
@@ -752,6 +755,33 @@ class OnScreenKeyboard(Gtk.Window):
         card.pack_start(self.grid, True, True, 0)
 
         self._build_grid()
+
+    def update_metrics(self) -> None:
+        """Limita el alto total del OSK a <= 45 % del alto lógico del monitor activo."""
+        mon_h = 1080
+        try:
+            disp = Gdk.Display.get_default()
+            if disp is not None:
+                mon = disp.get_primary_monitor() or disp.get_monitor(0)
+                if mon is not None:
+                    h = mon.get_geometry().height
+                    if h > 0:
+                        mon_h = h
+        except Exception:
+            pass
+        max_total_h = int(mon_h * 0.45)
+        key_h = max(36, min(OSK_BASE_KEY_H, (max_total_h - 56) // 5 - 10))
+        if key_h == self._css_key_h:
+            return
+        self._css_key_h = key_h
+        main_fs = max(13, min(16, int(round(key_h * 0.30))))
+        sub_fs = max(10, min(11, int(round(key_h * 0.20))))
+        css = (
+            OSK_CSS.replace(b"__KEY_H__", str(key_h).encode())
+            .replace(b"__MAIN_FS__", str(main_fs).encode())
+            .replace(b"__SUB_FS__", str(sub_fs).encode())
+        )
+        self._css_provider.load_from_data(css)
 
     @property
     def shift_active(self) -> bool:
@@ -1315,6 +1345,7 @@ class DesktopController:
         if self.prev_lt:
             self.vm.button(BTN_RIGHT, False)
             self.prev_lt = False
+        self.osk.update_metrics()
         self.osk.show_all()
         if self.debug:
             print("[OSK ABIERTO]", flush=True)

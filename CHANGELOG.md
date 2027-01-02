@@ -11,7 +11,9 @@ attempts, measurements) is in the private repository's archive and, until 2026-1
   `common/xfce-wayland/install-xfce-mango.sh` adds `monitor_rule=name:eDP-1,scale:1.25` when the internal panel is
   `1920x1200` (Legion Go 2 only; keeps external `DP-*`/`HDMI-*` monitors and IdeaPad `1366x768` at `1.0`). Updated
   `get_monitor_metrics()` in `xfce-quick-settings` to keep `ui_scale = 1.0` on logical resolutions `>= 1440×820` so
-  the menu scales cleanly at `1.25×` instead of auto-shrinking back to `1.00×`.
+  the menu scales cleanly at `1.25×` instead of auto-shrinking back to `1.00×`, and capped `legion-osk` height
+  dynamically in `legion/desktop-controller/legion-desktop-controller` (`update_metrics()`, `<= 45 %` of logical
+  monitor height) so moving the OSK top/bottom leaves zero blind spot.
 - **Hardware volume OSD notification (`volume`, `xfce-mango`)**
   ([mango](docs/5-desktop/5-mango.md)):
   added `common/xfce-wayland/mango/volume` (installed to `~/.local/bin/volume` by `install-xfce-mango.sh`, bound to
